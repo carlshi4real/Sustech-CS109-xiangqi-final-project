@@ -1,0 +1,26 @@
+# macOS and local IDE files
+.DS_Store
+.idea/
+*.iml
+.vscode/
+
+# Java build output
+*.class
+out/
+target/
+build/
+
+# Local accounts and game saves
+data/
+saves/
+accounts.json
+
+# Secrets and logs
+.env
+.env.*
+!.env.example
+*.log
+
+# Authoring intermediates and generated documents
+tmp/
+output/
