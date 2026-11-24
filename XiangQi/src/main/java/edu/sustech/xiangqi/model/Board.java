@@ -28,7 +28,7 @@ public class Board {
 
     public Piece getPieceAt(int row, int col) {
         if (!isInside(row, col)) {
-            return null;
+            return null;        //终止方法
         }
         return pieces[row][col];
     }
