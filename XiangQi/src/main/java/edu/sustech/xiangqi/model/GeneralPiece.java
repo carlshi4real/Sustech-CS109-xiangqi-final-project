@@ -4,7 +4,11 @@ package edu.sustech.xiangqi.model;
 
 public class GeneralPiece extends Piece {
     public GeneralPiece() {
-        super("帅", true);
+        this(true);
+    }
+
+    public GeneralPiece(boolean isRed) {
+        super(isRed ? "帅" : "将", isRed);
     }
 
     @Override
