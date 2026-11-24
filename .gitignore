@@ -24,3 +24,6 @@ accounts.json
 # Authoring intermediates and generated documents
 tmp/
 output/
+
+# Extracted reference Demo; keep the original archive
+/teacher-materials/XiangQi/
