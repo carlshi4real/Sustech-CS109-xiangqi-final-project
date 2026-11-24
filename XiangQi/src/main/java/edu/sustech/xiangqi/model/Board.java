@@ -18,6 +18,8 @@ public class Board {
         pieces[9][3] = new AdvisorPiece();
         pieces[9][4] = new GeneralPiece();
         pieces[9][5] = new AdvisorPiece();
+        pieces[9][1] = new HorsePiece();
+        pieces[9][7] = new HorsePiece();
     }
 
     public boolean isInside(int row, int col) {
