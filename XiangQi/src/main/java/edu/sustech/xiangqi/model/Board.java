@@ -14,6 +14,9 @@ public class Board {
     public Board() {
         initializePieces();
     }
+    public boolean isRedTurn() {
+        return redTurn;
+    }
 
     private void initializePieces() {
         pieces[9][3] = new AdvisorPiece(true);
@@ -55,6 +58,7 @@ public class Board {
         if (piece == null) {
             return false;
         }
+        Piece target = getPieceAt(toRow, toCol);
 
         // TODO: 加入回合检查，只允许当前一方移动自己的棋子
         if (piece.isRed() != redTurn) {
@@ -64,7 +68,7 @@ public class Board {
 
 
         // TODO: 区分己方占用与敌方棋子，并实现吃子
-        if (getPieceAt(toRow, toCol) != null) {
+        if (target != null && target.isRed() == piece.isRed()) {
             return false;
         }
 
@@ -72,12 +76,19 @@ public class Board {
             return false;
         }
 
+
         // TODO: 检查走完后己方将帅是否安全
         pieces[fromRow][fromCol] = null;
         pieces[toRow][toCol] = piece;
 
+
+
+
         // TODO: 仅在成功移动后切换回合，并判断将军、胜负等状态
         redTurn = !redTurn;  //切换回合
+
+        pieces[toRow][toCol] = piece;
+        pieces[fromRow][fromCol] = null;
         return true;
     }
 }

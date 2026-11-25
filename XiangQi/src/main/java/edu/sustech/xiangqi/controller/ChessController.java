@@ -43,7 +43,8 @@ public class ChessController extends MouseAdapter {
 
         Piece clickedPiece = board.getPieceAt(row, col);
         if (selectedRow == -1) {
-            if (clickedPiece != null) {
+            if (clickedPiece != null
+                    && clickedPiece.isRed() == board.isRedTurn()) {     //使点击也遵循交替红黑双方的顺序
                 select(row, col);
             }
             return;
