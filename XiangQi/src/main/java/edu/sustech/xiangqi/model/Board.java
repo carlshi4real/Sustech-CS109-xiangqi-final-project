@@ -9,17 +9,23 @@ public class Board {
 
     // 存储棋子位置
     private final Piece[][] pieces = new Piece[ROWS][COLS];
+    private boolean redTurn = true;
 
     public Board() {
         initializePieces();
     }
 
     private void initializePieces() {
-        pieces[9][3] = new AdvisorPiece();
-        pieces[9][4] = new GeneralPiece();
-        pieces[9][5] = new AdvisorPiece();
-        pieces[9][1] = new HorsePiece();
-        pieces[9][7] = new HorsePiece();
+        pieces[9][3] = new AdvisorPiece(true);
+        pieces[9][4] = new GeneralPiece(true);
+        pieces[0][4] = new GeneralPiece(false);
+        pieces[9][5] = new AdvisorPiece(true);
+        pieces[9][1] = new HorsePiece(true);
+        pieces[9][7] = new HorsePiece(true);
+        pieces[0][1] = new HorsePiece(false);
+        pieces[0][7] = new HorsePiece(false);
+        pieces[0][3] = new AdvisorPiece(false);
+        pieces[0][5] = new AdvisorPiece(false);
     }
 
     public boolean isInside(int row, int col) {
@@ -47,6 +53,11 @@ public class Board {
         }
 
         // TODO: 加入回合检查，只允许当前一方移动自己的棋子
+        if (piece.isRed() != redTurn) {
+            return false;
+        }
+
+
 
         // TODO: 区分己方占用与敌方棋子，并实现吃子
         if (getPieceAt(toRow, toCol) != null) {

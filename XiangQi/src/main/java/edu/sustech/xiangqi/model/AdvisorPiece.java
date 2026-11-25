@@ -3,8 +3,8 @@ package edu.sustech.xiangqi.model;
 // 红仕：每次斜走一格，不能离开红方九宫
 
 public class AdvisorPiece extends Piece {
-    public AdvisorPiece() {
-        super("仕", true);
+    public AdvisorPiece(boolean isRed) {
+        super(isRed ? "仕" : "士", isRed);
     }
 
     @Override
@@ -20,7 +20,10 @@ public class AdvisorPiece extends Piece {
         }
 
         // 行判断
-        // TODO: 补齐黑方棋子的行判断
-        return toRow >= 7 && toRow <= 9;
+        if (isRed()) {
+            return toRow >= 7 && toRow <= 9; // 红
+        } else {
+            return toRow >= 0 && toRow <= 2; // 黑
+        }
     }
 }

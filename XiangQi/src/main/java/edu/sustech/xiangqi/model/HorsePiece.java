@@ -1,8 +1,8 @@
 package edu.sustech.xiangqi.model;
 
 public class HorsePiece extends Piece {
-    public HorsePiece() {
-        super("马", true);
+    public HorsePiece(boolean isred) {
+        super("马", isred);
     }
 
     @Override
