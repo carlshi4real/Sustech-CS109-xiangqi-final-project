@@ -73,6 +73,7 @@ public class Board {
         pieces[toRow][toCol] = piece;
 
         // TODO: 仅在成功移动后切换回合，并判断将军、胜负等状态
+        redTurn = !redTurn;  //切换回合
         return true;
     }
 }
