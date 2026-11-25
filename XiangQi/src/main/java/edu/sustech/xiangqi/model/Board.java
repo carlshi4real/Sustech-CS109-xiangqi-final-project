@@ -26,6 +26,10 @@ public class Board {
         pieces[0][7] = new HorsePiece(false);
         pieces[0][3] = new AdvisorPiece(false);
         pieces[0][5] = new AdvisorPiece(false);
+        pieces[9][2] = new ElephantPiece(true);
+        pieces[9][6] = new ElephantPiece(true);
+        pieces[0][2] = new ElephantPiece(false);
+        pieces[0][6] = new ElephantPiece(false);
     }
 
     public boolean isInside(int row, int col) {
