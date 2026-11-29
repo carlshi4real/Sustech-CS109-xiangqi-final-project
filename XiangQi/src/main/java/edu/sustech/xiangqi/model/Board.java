@@ -37,6 +37,16 @@ public class Board {
         pieces[9][8] = new RookPiece(true);
         pieces[0][0] = new RookPiece(false);
         pieces[0][8] = new RookPiece(false);
+        pieces[6][0] = new SoldierPiece(true);
+        pieces[6][2] = new SoldierPiece(true);
+        pieces[3][0] = new SoldierPiece(false);
+        pieces[3][2] = new SoldierPiece(false);
+        pieces[6][4] = new SoldierPiece(true);
+        pieces[6][6] = new SoldierPiece(true);
+        pieces[3][4] = new SoldierPiece(false);
+        pieces[3][6] = new SoldierPiece(false);
+        pieces[6][8] = new SoldierPiece(true);
+        pieces[3][8] = new SoldierPiece(false);
     }
 
     public boolean isInside(int row, int col) {

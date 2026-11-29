@@ -33,7 +33,7 @@ public class RookPiece extends Piece{
             int step = (rowDiff > 0) ? 1 : -1;
             for (int r = fromRow + step; r != toRow; r += step) {
                 if (board.getPieceAt(r, fromCol) != null) {
-                    return false; // 路上碰到子了
+                    return false;
                 }
             }
         }
