@@ -34,6 +34,30 @@ public class Board {
         return result;
     }
 
+    public void newGame() {
+        // 清空棋盘
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                pieces[row][col] = null;
+            }
+        }
+
+        // 重新摆放 32 枚棋子
+        initializePieces();
+
+        // 恢复红方先行
+        redTurn = true;
+
+        // 恢复将帅坐标
+        redGeneralRow = 9;
+        redGeneralCol = 4;
+        blackGeneralRow = 0;
+        blackGeneralCol = 4;
+
+        // 清除对局结果
+        gameOver = false;
+        result = "";
+    }
 
     private void initializePieces() {
         pieces[9][3] = new AdvisorPiece(true);
