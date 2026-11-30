@@ -18,7 +18,7 @@ public class RookPiece extends Piece{
     {
         int rowDiff = toRow - fromRow;
         int colDiff = toCol - fromCol;
-        if (rowDiff != 0 && colDiff != 0) {
+        if (rowDiff != 0 && colDiff != 0) {         //不能斜着走
             return false;
         }
         if (rowDiff == 0) {
