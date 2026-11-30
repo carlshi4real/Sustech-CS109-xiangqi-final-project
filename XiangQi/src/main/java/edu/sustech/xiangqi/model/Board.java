@@ -24,6 +24,16 @@ public class Board {
     private int blackGeneralRow = 0;
     private int blackGeneralCol = 4;
 
+    private boolean gameOver = false;
+    private String result = "";
+    public boolean isGameOver() {
+        return gameOver;
+    }
+
+    public String getResult() {
+        return result;
+    }
+
 
     private void initializePieces() {
         pieces[9][3] = new AdvisorPiece(true);
@@ -72,6 +82,10 @@ public class Board {
     }
 
     public boolean tryMove(int fromRow, int fromCol, int toRow, int toCol) {
+        if (gameOver) {
+            return false;
+            // 对局结束后不能继续走棋
+        }
         if (!isInside(fromRow, fromCol) || !isInside(toRow, toCol)) {
             return false;
         }
@@ -94,6 +108,9 @@ public class Board {
 
         // TODO: 区分己方占用与敌方棋子，并实现吃子
         if (target != null && target.isRed() == piece.isRed()) {
+            return false;//不吃自己方的棋子
+        }
+        if(target instanceof GeneralPiece){
             return false;
         }
 
@@ -105,7 +122,7 @@ public class Board {
 
         pieces[fromRow][fromCol] = null;
         pieces[toRow][toCol] = piece;
-        // TODO: 检查走完后己方将帅是否安全
+        // 检查走完后己方将帅是否安全
         int oldRedRow = redGeneralRow;
         int oldRedCol = redGeneralCol;
         int oldBlackRow = blackGeneralRow;
@@ -121,8 +138,6 @@ public class Board {
             }
         }
 
-        pieces[toRow][toCol] = piece;
-        pieces[fromRow][fromCol] = null;
 
         if (isInCheck(piece.isRed())) {
             // 恢复棋盘
@@ -142,14 +157,26 @@ public class Board {
 
 
 
-        // TODO: 仅在成功移动后切换回合，并判断将军、胜负等状态
+        // 仅在成功移动后切换回合，并判断将军、胜负等状态
         redTurn = !redTurn;  //切换回合
+
+        if (!hasLegalMove(redTurn)) {
+            String winner = redTurn ? "黑方" : "红方";
+
+            if (isInCheck(redTurn)) {
+                result = winner + "获胜，对方被将死";
+            } else {
+                result = winner + "获胜，对方困毙";
+            }
+
+            gameOver = true;
+        }
 
 
         return true;
     }
     public boolean isInCheck(boolean isRed) {
-        //将军则返回true
+        //将军？则返回true
         // 1. 取得要检查的己方将帅坐标
         int generalRow = isRed ? redGeneralRow : blackGeneralRow;
         int generalCol = isRed ? redGeneralCol : blackGeneralCol;
@@ -190,5 +217,73 @@ public class Board {
 
         // 没有照面，也没有敌方棋子能攻击将帅
         return false;
+    }
+    public boolean hasLegalMove(boolean isred){
+        //至少还有一步棋可以走？则返回true
+        for(int fromRow=0;fromRow < ROWS;fromRow++){
+            for(int fromCol = 0 ;fromCol< COLS;fromCol++){
+                Piece piece = pieces[fromRow][fromCol];
+                if(piece==null || piece.isRed() != isred){
+                    continue;
+                    //直接到下一个子
+                }
+                for (int toRow = 0; toRow < ROWS; toRow++) {
+                    for (int toCol = 0; toCol < COLS; toCol++) {
+                        // 排除原地移动
+                        if (fromRow == toRow && fromCol == toCol) {
+                            continue;
+                        }
+                        Piece target = pieces[toRow][toCol];
+                        // 不能吃己方棋子
+                        if (target != null && target.isRed() == isred) {
+                            continue;
+                        }
+                        // 不能直接吃将帅
+                        if (target instanceof GeneralPiece) {
+                            continue;
+                        }
+                        // 必须符合这枚棋子的走法
+                        if (!piece.canMove(this, fromRow, fromCol, toRow, toCol)) {
+                            continue;
+                        }
+                        int oldRedRow = redGeneralRow;
+                        int oldRedCol = redGeneralCol;
+                        int oldBlackRow = blackGeneralRow;
+                        int oldBlackCol = blackGeneralCol;
+
+                        pieces[fromRow][fromCol] = null;
+                        pieces[toRow][toCol] = piece;
+
+                        if (piece instanceof GeneralPiece) {
+                            if (isred) {
+                                redGeneralRow = toRow;
+                                redGeneralCol = toCol;
+                            } else {
+                                blackGeneralRow = toRow;
+                                blackGeneralCol = toCol;
+                            }
+                        }
+                        boolean safe = !isInCheck(isred);
+
+                        pieces[fromRow][fromCol] = piece;
+                        pieces[toRow][toCol] = target;
+
+                        redGeneralRow = oldRedRow;
+                        redGeneralCol = oldRedCol;
+                        blackGeneralRow = oldBlackRow;
+                        blackGeneralCol = oldBlackCol;
+
+                        if (safe) {
+                            return true;
+                        }
+
+                    }
+                }
+            }
+
+        }
+        return false;
+
+
     }
 }
