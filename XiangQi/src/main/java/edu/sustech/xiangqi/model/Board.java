@@ -18,6 +18,13 @@ public class Board {
         return redTurn;
     }
 
+    //实时记录帅的位置来判断将军
+    private int redGeneralRow = 9;
+    private int redGeneralCol = 4;
+    private int blackGeneralRow = 0;
+    private int blackGeneralCol = 4;
+
+
     private void initializePieces() {
         pieces[9][3] = new AdvisorPiece(true);
         pieces[9][4] = new GeneralPiece(true);
@@ -78,7 +85,7 @@ public class Board {
         }
         Piece target = getPieceAt(toRow, toCol);
 
-        // TODO: 加入回合检查，只允许当前一方移动自己的棋子
+        // TODO: 加入回合检查，只允许当前一方移动自己的棋子，已完成
         if (piece.isRed() != redTurn) {
             return false;
         }
@@ -95,9 +102,42 @@ public class Board {
         }
 
 
-        // TODO: 检查走完后己方将帅是否安全
+
         pieces[fromRow][fromCol] = null;
         pieces[toRow][toCol] = piece;
+        // TODO: 检查走完后己方将帅是否安全
+        int oldRedRow = redGeneralRow;
+        int oldRedCol = redGeneralCol;
+        int oldBlackRow = blackGeneralRow;
+        int oldBlackCol = blackGeneralCol;
+
+        if(piece instanceof GeneralPiece){
+            if (piece.isRed()) {
+                redGeneralRow = toRow;
+                redGeneralCol = toCol;
+            } else {
+                blackGeneralRow = toRow;
+                blackGeneralCol = toCol;
+            }
+        }
+
+        pieces[toRow][toCol] = piece;
+        pieces[fromRow][fromCol] = null;
+
+        if (isInCheck(piece.isRed())) {
+            // 恢复棋盘
+            pieces[fromRow][fromCol] = piece;
+            pieces[toRow][toCol] = target;
+
+            // 恢复将帅坐标
+            redGeneralRow = oldRedRow;
+            redGeneralCol = oldRedCol;
+            blackGeneralRow = oldBlackRow;
+            blackGeneralCol = oldBlackCol;
+
+            return false;
+        }
+
 
 
 
@@ -105,8 +145,50 @@ public class Board {
         // TODO: 仅在成功移动后切换回合，并判断将军、胜负等状态
         redTurn = !redTurn;  //切换回合
 
-        pieces[toRow][toCol] = piece;
-        pieces[fromRow][fromCol] = null;
+
         return true;
+    }
+    public boolean isInCheck(boolean isRed) {
+        //将军则返回true
+        // 1. 取得要检查的己方将帅坐标
+        int generalRow = isRed ? redGeneralRow : blackGeneralRow;
+        int generalCol = isRed ? redGeneralCol : blackGeneralCol;
+
+        // 2. 检查将帅照面
+        if (redGeneralCol == blackGeneralCol) {
+            boolean blocked = false;
+
+            for (int row = blackGeneralRow + 1;
+                 row < redGeneralRow;
+                 row++) {
+                if (pieces[row][redGeneralCol] != null) {
+                    blocked = true;
+                    break;      //跳出for
+                }
+            }
+
+            if (!blocked) {
+                return true; // 同一列且中间没有棋子
+            }
+        }
+
+        // 3. 遍历敌方棋子，检查能否攻击己方将帅
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                Piece enemy = pieces[row][col];
+
+                if (enemy != null && enemy.isRed() != isRed) {
+                    if (enemy.canMove(
+                            this,
+                            row, col,
+                            generalRow, generalCol)) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        // 没有照面，也没有敌方棋子能攻击将帅
+        return false;
     }
 }
