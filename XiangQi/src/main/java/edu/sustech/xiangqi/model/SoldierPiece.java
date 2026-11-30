@@ -6,7 +6,7 @@ public class SoldierPiece extends Piece {
     }
 
     public SoldierPiece(boolean isRed) {
-        super(isRed ? "卒" : "兵", isRed);
+        super(isRed ? "兵" : "卒", isRed);
     }
 
     public boolean canMove(
@@ -20,14 +20,18 @@ public class SoldierPiece extends Piece {
         int rowDiff = toRow - fromRow;
         int colDiff = toCol - fromCol;
         int direct = isRed() ? 1:-1;
-        if(direct*(fromRow-5)>0){
-            if (rowDiff!=-direct||colDiff!=0) {
+
+        if ((isRed() && fromRow >= 5) || (!isRed() && fromRow <= 4)) {      //没过河
+            if (rowDiff !=-direct||colDiff!=0) {
                 return false;
             }
-        }else{
+        }else{           //过河了
 
-            if (rowDiff == -direct && colDiff == 0) {} else if (rowDiff == 0 && Math.abs(colDiff) == 1) {
-            }else {
+            if (rowDiff == -direct && colDiff == 0) {// 向前一步，允许
+                }
+                else if (rowDiff == 0 && Math.abs(colDiff) == 1) {//左右一步，允许
+                }
+                else {
                 return false;
             }
         }
