@@ -8,12 +8,16 @@ public final class ChessFrame extends JFrame {
     private static final long serialVersionUID = 1L;
 
     private final BoardPanel boardPanel;
+    private final JButton undoButton = new JButton("悔棋");
 
     public ChessFrame(Board board) {
         super("中国象棋");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         boardPanel = new BoardPanel(board);
-        boardPanel.setLayout(null);  // 关键：关闭布局管理器
+        boardPanel.setLayout(null);// 关键：关闭布局管理器
+
+        undoButton.setBounds(200, 560, 80, 30);
+        boardPanel.add(undoButton);
 
         JButton button = new JButton("Click");
         button.setBounds(10, 10, 80, 30);  // x, y, width, height
@@ -32,5 +36,9 @@ public final class ChessFrame extends JFrame {
 
     public BoardPanel getBoardPanel() {
         return boardPanel;
+    }
+
+    public JButton getUndoButton() {
+        return undoButton;
     }
 }

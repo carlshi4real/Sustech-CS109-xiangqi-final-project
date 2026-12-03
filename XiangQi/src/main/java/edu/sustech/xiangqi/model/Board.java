@@ -1,5 +1,9 @@
 package edu.sustech.xiangqi.model;
 
+import java.util.ArrayList;
+//用来快照棋盘
+
+
 // 保存棋盘数据，并统一检查和执行移动
 
 public class Board {
@@ -10,9 +14,11 @@ public class Board {
     // 存储棋子位置
     private final Piece[][] pieces = new Piece[ROWS][COLS];
     private boolean redTurn = true;
+    private final ArrayList<GameSnapshot> history = new ArrayList<>();
 
     public Board() {
         initializePieces();
+        recordSnapshot();
     }
     public boolean isRedTurn() {
         return redTurn;
@@ -34,6 +40,19 @@ public class Board {
         return result;
     }
 
+
+    private void recordSnapshot() {
+        GameSnapshot snapshot = new GameSnapshot(
+                pieces,
+                redTurn,
+                redGeneralRow, redGeneralCol,
+                blackGeneralRow, blackGeneralCol,
+                gameOver, result
+        );
+
+        history.add(snapshot);
+    }
+
     public void newGame() {
         // 清空棋盘
         for (int row = 0; row < ROWS; row++) {
@@ -44,6 +63,7 @@ public class Board {
 
         // 重新摆放 32 枚棋子
         initializePieces();
+
 
         // 恢复红方先行
         redTurn = true;
@@ -57,6 +77,9 @@ public class Board {
         // 清除对局结果
         gameOver = false;
         result = "";
+
+        history.clear();
+        recordSnapshot();
     }
 
     private void initializePieces() {
@@ -197,6 +220,9 @@ public class Board {
         }
 
 
+        recordSnapshot();
+
+
         return true;
     }
     public boolean isInCheck(boolean isRed) {
@@ -309,5 +335,47 @@ public class Board {
         return false;
 
 
+    }
+    public int getSnapshotCount() {
+        return history.size();
+    }
+    public GameSnapshot getSnapshot(int index) {
+        return history.get(index);
+    }
+    private void restoreSnapshot(GameSnapshot snapshot) {
+        // 恢复棋盘
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                pieces[row][col] = snapshot.getPieceAt(row, col);
+            }
+        }
+
+        // 恢复回合
+        redTurn = snapshot.isRedTurn();
+
+        // 恢复将帅坐标
+        redGeneralRow = snapshot.getRedGeneralRow();
+        redGeneralCol = snapshot.getRedGeneralCol();
+        blackGeneralRow = snapshot.getBlackGeneralRow();
+        blackGeneralCol = snapshot.getBlackGeneralCol();
+
+        // 恢复对局结果
+        gameOver = snapshot.isGameOver();
+        result = snapshot.getResult();
+    }
+    public boolean undoMove() {
+        // 只有开局快照，没有棋可悔
+        if (history.size() <= 1) {
+            return false;
+        }
+
+        // 删除当前局面的快照
+        history.remove(history.size() - 1);
+
+        // 恢复剩下的最后一份快照
+        GameSnapshot previous = history.get(history.size() - 1);
+        restoreSnapshot(previous);
+
+        return true;
     }
 }

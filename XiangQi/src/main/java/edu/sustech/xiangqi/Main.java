@@ -4,7 +4,7 @@ import edu.sustech.xiangqi.controller.ChessController;
 import edu.sustech.xiangqi.model.Board;
 import edu.sustech.xiangqi.view.ChessFrame;
 
-import javax.swing.SwingUtilities;
+import javax.swing.*;
 
 // 程序入口
 public class Main {
@@ -15,7 +15,13 @@ public class Main {
                 Board board = new Board();
                 ChessFrame frame = new ChessFrame(board);
                 ChessController controller = new ChessController(board, frame.getBoardPanel());
+                frame.getUndoButton().addActionListener(e -> {
+                    boolean success = controller.undoMove();//调用controller，再调用board，
 
+                    if (!success) {
+                        JOptionPane.showMessageDialog(frame, "没有棋可悔");
+                    }
+                });
                 frame.getBoardPanel().addMouseListener(controller);
                 frame.setVisible(true);
             }

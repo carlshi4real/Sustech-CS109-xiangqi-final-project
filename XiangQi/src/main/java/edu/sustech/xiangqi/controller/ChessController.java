@@ -75,4 +75,18 @@ public class ChessController extends MouseAdapter {
         selectedCol = -1;
         boardPanel.showSelection(-1, -1);
     }
+    public void newGame(){
+        board.newGame();
+        clearSelection();
+    }
+    public boolean undoMove() {
+        boolean success = board.undoMove();
+        //先调用Board的悔棋，再返回bool
+
+        if (success) {
+            clearSelection();
+        }
+
+        return success;
+    }
 }
