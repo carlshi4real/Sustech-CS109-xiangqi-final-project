@@ -93,12 +93,15 @@ public final class BoardPanel extends JPanel {
         int riverY = (screenY(4) + screenY(5)) / 2;
         drawCenteredText(g, "楚 河", screenX(2), riverY);
         drawCenteredText(g, "汉 界", screenX(6), riverY);
-        if(board.isRedTurn()){
+        if (board.isGameOver()) {
+            g.setColor(Color.DARK_GRAY);
+            drawCenteredText(g, board.getResult(), 700, 250);
+        } else if (board.isRedTurn()) {
             g.setColor(Color.RED);
-            drawCenteredText(g, "红方行棋",650, 450);
-        }else{
+            drawCenteredText(g, "红方行棋", 700, 250);
+        } else {
             g.setColor(Color.BLACK);
-            drawCenteredText(g, "黑方行棋",650, 50);
+            drawCenteredText(g, "黑方行棋", 700, 250);
         }
     }
 

@@ -582,4 +582,55 @@ public class Board {
 
         return true;
     }
+    public String getLastMoveText() {
+        for (int i = history.size() - 1; i >= 1; i--) {
+            GameSnapshot before = history.get(i - 1);
+            GameSnapshot after = history.get(i);
+
+            int fromRow = -1;
+            int fromCol = -1;
+            int toRow = -1;
+            int toCol = -1;
+
+            for (int row = 0; row < ROWS; row++) {
+                for (int col = 0; col < COLS; col++) {
+                    Piece oldPiece = before.getPieceAt(row, col);
+                    Piece newPiece = after.getPieceAt(row, col);
+
+                    if (samePiece(oldPiece, newPiece)) {
+                        continue;
+                    }
+
+                    if (oldPiece != null && newPiece == null) {
+                        fromRow = row;
+                        fromCol = col;
+                    } else if (newPiece != null) {
+                        toRow = row;
+                        toCol = col;
+                    }
+                }
+            }
+
+            if (fromRow != -1 && toRow != -1) {
+                Piece moved = before.getPieceAt(fromRow, fromCol);
+                String side = moved.isRed() ? "红方" : "黑方";
+                Piece captured = before.getPieceAt(toRow, toCol);
+
+                String text = side + moved.getName()
+                        + "：(" + fromRow + ", " + fromCol + ")"
+                        + " → (" + toRow + ", " + toCol + ")";
+
+                if (captured != null) {
+                    String capturedSide =
+                            captured.isRed() ? "红方" : "黑方";
+
+                    text += "，吃掉" + capturedSide + captured.getName();
+                }
+
+                return text;
+            }
+        }
+
+        return "尚未走棋";
+    }
 }

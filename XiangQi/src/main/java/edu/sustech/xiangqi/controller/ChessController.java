@@ -10,6 +10,9 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
 import javax.swing.JOptionPane;
+import edu.sustech.xiangqi.model.GameSnapshot;
+import java.util.ArrayList;
+
 // 处理点击和选中状态
 public class ChessController extends MouseAdapter {
     private final Board board;
@@ -91,6 +94,7 @@ public class ChessController extends MouseAdapter {
     }
     public void newGame(){
         board.newGame();
+        gameOverMessageShown = false;
         clearSelection();
     }
     public boolean undoMove() {
@@ -98,6 +102,7 @@ public class ChessController extends MouseAdapter {
         //先调用Board的悔棋，再返回bool
 
         if (success) {
+            gameOverMessageShown = false;
             clearSelection();
         }
 
@@ -108,6 +113,8 @@ public class ChessController extends MouseAdapter {
 
         if (success) {
             clearSelection();
+            showGameOverDialog();
+
         }
 
         return success;
@@ -117,6 +124,23 @@ public class ChessController extends MouseAdapter {
 
         if (success) {
             clearSelection();
+            showGameOverDialog();
+        }
+
+        return success;
+    }
+    public boolean loadHistorySnapshots(
+            ArrayList<GameSnapshot> snapshots) {
+
+        boolean success = board.loadHistorySnapshots(snapshots);
+
+        if (success) {
+            gameOverMessageShown = false;
+            clearSelection();
+
+            if (board.isGameOver()) {
+                showGameOverDialog();
+            }
         }
 
         return success;
