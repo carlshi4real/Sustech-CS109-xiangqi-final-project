@@ -339,6 +339,9 @@ public class Board {
     public int getSnapshotCount() {
         return history.size();
     }
+    public ArrayList<GameSnapshot> getHistorySnapshots() {
+        return new ArrayList<>(history);
+    }
     public GameSnapshot getSnapshot(int index) {
         return history.get(index);
     }
@@ -387,6 +390,17 @@ public class Board {
 
         gameOver = true;
         result = winner + "获胜，对方认输";
+
+        recordSnapshot();
+        return true;
+    }
+    public boolean agreeDraw() {
+        if (gameOver) {
+            return false;
+        }
+
+        gameOver = true;
+        result = "双方同意和棋";
 
         recordSnapshot();
         return true;

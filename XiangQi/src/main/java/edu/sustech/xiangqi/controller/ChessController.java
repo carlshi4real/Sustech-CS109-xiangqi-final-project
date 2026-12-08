@@ -36,6 +36,18 @@ public class ChessController extends MouseAdapter {
     }
 
     private void handleClick(int row, int col) {
+        //1，判断是否结束，结束不能点击
+        //2，重复点击一个棋，取消选中
+        //3，若没有选子，选子
+        //4，若选子，点另一枚己方棋子，换选
+        //5，若选子，点敌军棋子，则调用trymove尝试移动。
+        //trymove会返回boolean值
+
+
+        if (board.isGameOver()) {
+            clearSelection();
+            return;
+        }
         if (row == selectedRow && col == selectedCol) {
             clearSelection();
             return;
@@ -44,7 +56,8 @@ public class ChessController extends MouseAdapter {
         Piece clickedPiece = board.getPieceAt(row, col);
         if (selectedRow == -1) {
             if (clickedPiece != null
-                    && clickedPiece.isRed() == board.isRedTurn()) {     //使点击也遵循交替红黑双方的顺序
+                    && clickedPiece.isRed() == board.isRedTurn()) {
+                //使点击也遵循交替红黑双方的顺序
                 select(row, col);
             }
             return;
@@ -98,4 +111,14 @@ public class ChessController extends MouseAdapter {
 
         return success;
     }
+    public boolean agreeDraw() {
+        boolean success = board.agreeDraw();
+
+        if (success) {
+            clearSelection();
+        }
+
+        return success;
+    }
+
 }
