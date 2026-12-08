@@ -9,6 +9,7 @@ import java.awt.Point;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
+import javax.swing.JOptionPane;
 // 处理点击和选中状态
 public class ChessController extends MouseAdapter {
     private final Board board;
@@ -17,6 +18,8 @@ public class ChessController extends MouseAdapter {
     // 默认 -1 没有选中任何棋子
     private int selectedRow = -1;
     private int selectedCol = -1;
+
+    private boolean gameOverMessageShown = false;
 
     public ChessController(Board board, BoardPanel boardPanel) {
         this.board = board;
@@ -36,14 +39,6 @@ public class ChessController extends MouseAdapter {
     }
 
     private void handleClick(int row, int col) {
-        //1，判断是否结束，结束不能点击
-        //2，重复点击一个棋，取消选中
-        //3，若没有选子，选子
-        //4，若选子，点另一枚己方棋子，换选
-        //5，若选子，点敌军棋子，则调用trymove尝试移动。
-        //trymove会返回boolean值
-
-
         if (board.isGameOver()) {
             clearSelection();
             return;
@@ -55,15 +50,12 @@ public class ChessController extends MouseAdapter {
 
         Piece clickedPiece = board.getPieceAt(row, col);
         if (selectedRow == -1) {
-            if (clickedPiece != null
-                    && clickedPiece.isRed() == board.isRedTurn()) {
-                //使点击也遵循交替红黑双方的顺序
+            if (clickedPiece != null && clickedPiece.isRed() == board.isRedTurn()) {
                 select(row, col);
             }
             return;
         }
 
-        // 点击另一枚己方棋子时切换选择
         Piece selectedPiece = board.getPieceAt(selectedRow, selectedCol);
         if (clickedPiece != null && selectedPiece != null
                 && clickedPiece.isRed() == selectedPiece.isRed()) {
@@ -71,10 +63,19 @@ public class ChessController extends MouseAdapter {
             return;
         }
 
-        // 移动失败时保留选择，用户可以继续选择其他落点
+        // 只调用一次 tryMove
         if (board.tryMove(selectedRow, selectedCol, row, col)) {
             clearSelection();
+            if (board.isGameOver() && !gameOverMessageShown) {
+                showGameOverDialog();
+            }
         }
+    }
+
+    private void showGameOverDialog() {
+        gameOverMessageShown = true;
+        String message = board.getResult(); // 需 Board 支持
+        JOptionPane.showMessageDialog(boardPanel, message, "对局结果", JOptionPane.INFORMATION_MESSAGE);
     }
 
     private void select(int row, int col) {
