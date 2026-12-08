@@ -448,7 +448,7 @@ public class Board {
     }
     private boolean samePiece(Piece a, Piece b) {
         if (a == null || b == null) {
-            return true;
+            return a == b;
         }
 
         return a.getClass() == b.getClass()
