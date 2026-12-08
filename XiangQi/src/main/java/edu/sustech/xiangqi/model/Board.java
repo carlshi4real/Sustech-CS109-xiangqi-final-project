@@ -405,4 +405,181 @@ public class Board {
         recordSnapshot();
         return true;
     }
+    private boolean isSnapshotValid(GameSnapshot snapshot) {
+        if (snapshot == null) {
+            return false;
+        }
+
+        int redGeneralCount = 0;
+        int blackGeneralCount = 0;
+        //目前只检查将帅的数量和位置
+
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                Piece piece = snapshot.getPieceAt(row, col);
+
+                if (piece instanceof GeneralPiece) {
+                    if (piece.isRed()) {
+                        redGeneralCount++;
+                        if (row < 7 || row > 9 || col < 3 || col > 5) {
+                            return false;
+                        }
+
+                        if (row != snapshot.getRedGeneralRow()
+                                || col != snapshot.getRedGeneralCol()) {
+                            return false;
+                        }
+                    } else {
+                        blackGeneralCount++;
+                        if (row < 0 || row > 2 || col < 3 || col > 5) {
+                            return false;
+                        }
+
+                        if (row != snapshot.getBlackGeneralRow()
+                                || col != snapshot.getBlackGeneralCol()) {
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
+
+        return redGeneralCount == 1 && blackGeneralCount == 1;
+    }
+    private boolean samePiece(Piece a, Piece b) {
+        if (a == null || b == null) {
+            return true;
+        }
+
+        return a.getClass() == b.getClass()
+                && a.isRed() == b.isRed()
+                && a.getName().equals(b.getName());
+    }
+    private boolean sameSnapshot(GameSnapshot a, GameSnapshot b) {
+        if (a == null || b == null) {
+            return false;
+        }
+
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                if (!samePiece(
+                        a.getPieceAt(row, col),
+                        b.getPieceAt(row, col))) {
+                    return false;
+                }
+            }
+        }
+
+        return a.isRedTurn() == b.isRedTurn()
+                && a.getRedGeneralRow() == b.getRedGeneralRow()
+                && a.getRedGeneralCol() == b.getRedGeneralCol()
+                && a.getBlackGeneralRow() == b.getBlackGeneralRow()
+                && a.getBlackGeneralCol() == b.getBlackGeneralCol()
+                && a.isGameOver() == b.isGameOver()
+                && a.getResult() != null
+                && a.getResult().equals(b.getResult());
+    }
+    private boolean replayStep(Board temporary, GameSnapshot next) {
+        if (next == null || temporary.isGameOver()) {
+            return false;
+        }
+
+        int changedCount = 0;
+        int fromRow = -1;
+        int fromCol = -1;
+        int toRow = -1;
+        int toCol = -1;
+
+        for (int row = 0; row < ROWS; row++) {
+            for (int col = 0; col < COLS; col++) {
+                Piece before = temporary.getPieceAt(row, col);
+                Piece after = next.getPieceAt(row, col);
+
+                if (samePiece(before, after)) {
+                    continue;
+                    //跳过循环
+                }
+
+                changedCount++;
+
+                if (before != null && after == null) {
+                    fromRow = row;
+                    fromCol = col;
+                } else if (after != null) {
+                    toRow = row;
+                    toCol = col;
+                }
+            }
+        }
+
+        if (changedCount == 2) {
+            if (fromRow == -1 || toRow == -1) {
+                return false;
+            }
+
+            return temporary.tryMove(fromRow, fromCol, toRow, toCol);
+        }
+
+        // 棋盘不变，只可能是认输或协议和棋
+        if (changedCount == 0) {
+            String resignationResult = temporary.isRedTurn()
+                    ? "黑方获胜，对方认输"
+                    : "红方获胜，对方认输";
+
+            if (resignationResult.equals(next.getResult())) {
+                return temporary.resign();
+            }
+
+            if ("双方同意和棋".equals(next.getResult())) {
+                return temporary.agreeDraw();
+            }
+        }
+
+        return false;
+    }
+    public boolean loadHistorySnapshots(
+            ArrayList<GameSnapshot> snapshots) {
+
+        if (snapshots == null || snapshots.isEmpty()) {
+            return false;
+        }
+
+        // 所有验证都在临时棋盘上进行
+        Board temporary = new Board();
+
+        // 第一份必须是标准开局
+        if (!sameSnapshot(
+                temporary.getSnapshot(0),
+                snapshots.get(0))) {
+            return false;
+        }
+
+        for (int i = 1; i < snapshots.size(); i++) {
+            GameSnapshot next = snapshots.get(i);
+
+            if (!replayStep(temporary, next)) {
+                return false;
+            }
+
+            GameSnapshot actual = temporary.getSnapshot(
+                    temporary.getSnapshotCount() - 1
+            );
+
+            if (!sameSnapshot(actual, next)) {
+                return false;
+            }
+        }
+
+        // 全部通过，才更新正式对局
+        GameSnapshot current = temporary.getSnapshot(
+                temporary.getSnapshotCount() - 1
+        );
+
+        restoreSnapshot(current);
+
+        history.clear();
+        history.addAll(temporary.history);
+
+        return true;
+    }
 }
