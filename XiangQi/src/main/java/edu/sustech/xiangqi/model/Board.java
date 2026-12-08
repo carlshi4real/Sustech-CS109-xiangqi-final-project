@@ -128,36 +128,35 @@ public class Board {
         return pieces[row][col];
     }
 
-    public boolean tryMove(int fromRow, int fromCol, int toRow, int toCol) {
+    public boolean isLegalMove(
+            int fromRow, int fromCol,
+            int toRow, int toCol) {
+
         if (gameOver) {
             return false;
-            // 对局结束后不能继续走棋
         }
-        if (!isInside(fromRow, fromCol) || !isInside(toRow, toCol)) {
+
+        if (!isInside(fromRow, fromCol)
+                || !isInside(toRow, toCol)) {
             return false;
         }
+
         if (fromRow == toRow && fromCol == toCol) {
             return false;
         }
 
-        Piece piece = getPieceAt(fromRow, fromCol);
-        if (piece == null) {
-            return false;
-        }
-        Piece target = getPieceAt(toRow, toCol);
+        Piece piece = pieces[fromRow][fromCol];
+        Piece target = pieces[toRow][toCol];
 
-        // TODO: 加入回合检查，只允许当前一方移动自己的棋子，已完成
-        if (piece.isRed() != redTurn) {
+        if (piece == null || piece.isRed() != redTurn) {
             return false;
         }
 
-
-
-        // TODO: 区分己方占用与敌方棋子，并实现吃子
         if (target != null && target.isRed() == piece.isRed()) {
-            return false;//不吃自己方的棋子
+            return false;
         }
-        if(target instanceof GeneralPiece){
+
+        if (target instanceof GeneralPiece) {
             return false;
         }
 
@@ -165,17 +164,18 @@ public class Board {
             return false;
         }
 
-
-
-        pieces[fromRow][fromCol] = null;
-        pieces[toRow][toCol] = piece;
-        // 检查走完后己方将帅是否安全
+        // 保存原来的将帅坐标
         int oldRedRow = redGeneralRow;
         int oldRedCol = redGeneralCol;
         int oldBlackRow = blackGeneralRow;
         int oldBlackCol = blackGeneralCol;
 
-        if(piece instanceof GeneralPiece){
+// 临时移动
+        pieces[fromRow][fromCol] = null;
+        pieces[toRow][toCol] = piece;
+
+// 如果移动的是将帅，临时更新坐标
+        if (piece instanceof GeneralPiece) {
             if (piece.isRed()) {
                 redGeneralRow = toRow;
                 redGeneralCol = toCol;
@@ -185,28 +185,52 @@ public class Board {
             }
         }
 
+// 保存检查结果
+        boolean safe = !isInCheck(piece.isRed());
 
-        if (isInCheck(piece.isRed())) {
-            // 恢复棋盘
-            pieces[fromRow][fromCol] = piece;
-            pieces[toRow][toCol] = target;
+// 恢复棋盘，包括终点原来的棋子
+        pieces[fromRow][fromCol] = piece;
+        pieces[toRow][toCol] = target;
 
-            // 恢复将帅坐标
-            redGeneralRow = oldRedRow;
-            redGeneralCol = oldRedCol;
-            blackGeneralRow = oldBlackRow;
-            blackGeneralCol = oldBlackCol;
+// 恢复将帅坐标
+        redGeneralRow = oldRedRow;
+        redGeneralCol = oldRedCol;
+        blackGeneralRow = oldBlackRow;
+        blackGeneralCol = oldBlackCol;
 
+// 恢复完成后，才返回
+        return safe;
+
+    }
+    public boolean tryMove(
+            int fromRow, int fromCol,
+            int toRow, int toCol) {
+
+        // 先判断是否合法
+        if (!isLegalMove(fromRow, fromCol, toRow, toCol)) {
             return false;
         }
 
+        // 正式移动，终点原来的敌棋会被替换
+        Piece piece = pieces[fromRow][fromCol];
+        pieces[fromRow][fromCol] = null;
+        pieces[toRow][toCol] = piece;
 
+        // 正式更新将帅坐标
+        if (piece instanceof GeneralPiece) {
+            if (piece.isRed()) {
+                redGeneralRow = toRow;
+                redGeneralCol = toCol;
+            } else {
+                blackGeneralRow = toRow;
+                blackGeneralCol = toCol;
+            }
+        }
 
+        // 切换回合
+        redTurn = !redTurn;
 
-
-        // 仅在成功移动后切换回合，并判断将军、胜负等状态
-        redTurn = !redTurn;  //切换回合
-
+        // 检查下一方是否还有合法走法
         if (!hasLegalMove(redTurn)) {
             String winner = redTurn ? "黑方" : "红方";
 
@@ -219,9 +243,8 @@ public class Board {
             gameOver = true;
         }
 
-
+        // 保存正式走棋后的局面
         recordSnapshot();
-
 
         return true;
     }
@@ -632,5 +655,35 @@ public class Board {
         }
 
         return "尚未走棋";
+    }
+    public ArrayList<Move> getLegalMoves() {
+        ArrayList<Move> moves = new ArrayList<>();
+
+        for (int fromRow = 0; fromRow < ROWS; fromRow++) {
+            for (int fromCol = 0; fromCol < COLS; fromCol++) {
+                Piece piece = pieces[fromRow][fromCol];
+
+                // 跳过空位和非当前方棋子
+                if (piece == null || piece.isRed() != redTurn) {
+                    continue;
+                }
+
+                for (int toRow = 0; toRow < ROWS; toRow++) {
+                    for (int toCol = 0; toCol < COLS; toCol++) {
+                        if (isLegalMove(
+                                fromRow, fromCol,
+                                toRow, toCol)) {
+
+                            moves.add(new Move(
+                                    fromRow, fromCol,
+                                    toRow, toCol
+                            ));
+                        }
+                    }
+                }
+            }
+        }
+
+        return moves;
     }
 }

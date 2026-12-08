@@ -13,6 +13,9 @@ import javax.swing.JOptionPane;
 import edu.sustech.xiangqi.model.GameSnapshot;
 import java.util.ArrayList;
 
+import edu.sustech.xiangqi.ai.RandomAi;
+import edu.sustech.xiangqi.model.Move;
+
 // 处理点击和选中状态
 public class ChessController extends MouseAdapter {
     private final Board board;
@@ -23,6 +26,8 @@ public class ChessController extends MouseAdapter {
     private int selectedCol = -1;
 
     private boolean gameOverMessageShown = false;
+
+    private final RandomAi ai = new RandomAi();
 
     public ChessController(Board board, BoardPanel boardPanel) {
         this.board = board;
@@ -72,6 +77,7 @@ public class ChessController extends MouseAdapter {
             if (board.isGameOver() && !gameOverMessageShown) {
                 showGameOverDialog();
             }
+            playAiMove();
         }
     }
 
@@ -144,6 +150,33 @@ public class ChessController extends MouseAdapter {
         }
 
         return success;
+    }
+    private void playAiMove() {
+        // 对局结束或轮到红方时，不执行 AI
+        if (board.isGameOver() || board.isRedTurn()) {
+            return;
+        }
+
+        Move chosen = ai.chooseMove(board);
+
+        if (chosen == null) {
+            return;
+        }
+
+        boolean success = board.tryMove(
+                chosen.fromRow(),
+                chosen.fromCol(),
+                chosen.toRow(),
+                chosen.toCol()
+        );
+
+        if (success) {
+            clearSelection();
+
+            if (board.isGameOver() && !gameOverMessageShown) {
+                showGameOverDialog();
+            }
+        }
     }
 
 }

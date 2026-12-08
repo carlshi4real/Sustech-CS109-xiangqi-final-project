@@ -3,7 +3,9 @@ package edu.sustech.xiangqi;
 import edu.sustech.xiangqi.controller.ChessController;
 import edu.sustech.xiangqi.model.Board;
 import edu.sustech.xiangqi.view.ChessFrame;
-
+import edu.sustech.xiangqi.model.Move;
+import java.util.ArrayList;
+import edu.sustech.xiangqi.ai.RandomAi;
 import javax.swing.*;
 
 // 程序入口
