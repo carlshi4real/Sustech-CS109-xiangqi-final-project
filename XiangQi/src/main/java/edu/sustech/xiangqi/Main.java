@@ -22,6 +22,11 @@ public class Main {
                         JOptionPane.showMessageDialog(frame, "没有棋可悔");
                     }
                 });
+
+                frame.getNewGameButton().addActionListener(e -> {
+                    controller.newGame();
+                });
+
                 frame.getBoardPanel().addMouseListener(controller);
                 frame.setVisible(true);
             }
