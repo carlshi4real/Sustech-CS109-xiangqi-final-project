@@ -89,4 +89,13 @@ public class ChessController extends MouseAdapter {
 
         return success;
     }
+    public boolean resign() {
+        boolean success = board.resign();
+
+        if (success) {
+            clearSelection();
+        }
+
+        return success;
+    }
 }

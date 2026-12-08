@@ -378,4 +378,17 @@ public class Board {
 
         return true;
     }
+    public boolean resign() {
+        if (gameOver) {
+            return false;
+        }
+
+        String winner = redTurn ? "黑方" : "红方";
+
+        gameOver = true;
+        result = winner + "获胜，对方认输";
+
+        recordSnapshot();
+        return true;
+    }
 }
