@@ -10,6 +10,7 @@ public final class ChessFrame extends JFrame {
     private final BoardPanel boardPanel;
     private final JButton undoButton = new JButton("悔棋");
     private final JButton newGameButton = new JButton("新的一局");
+    private final JButton AIButton = new JButton("AI模式");
 
 
     public ChessFrame(Board board) {
@@ -18,11 +19,14 @@ public final class ChessFrame extends JFrame {
         boardPanel = new BoardPanel(board);
         boardPanel.setLayout(null);// 关键：关闭布局管理器
 
-        undoButton.setBounds(145, 530, 80, 30);
+        undoButton.setBounds(80, 530, 80, 30);
         boardPanel.add(undoButton);
 
-        newGameButton.setBounds(260, 530, 80, 30);
+        newGameButton.setBounds(325, 530, 80, 30);
         boardPanel.add(newGameButton);
+
+        AIButton.setBounds(200, 530, 80, 30);
+        boardPanel.add(AIButton);
 
         setContentPane(boardPanel);
         setSize(1000,1000);
@@ -41,4 +45,6 @@ public final class ChessFrame extends JFrame {
     public JButton getNewGameButton() {
         return newGameButton;
     }
+
+    public JButton getAIButton(){return AIButton;}
 }

@@ -15,6 +15,7 @@ import java.util.ArrayList;
 
 import edu.sustech.xiangqi.ai.RandomAi;
 import edu.sustech.xiangqi.model.Move;
+import javax.swing.Timer;
 
 // 处理点击和选中状态
 public class ChessController extends MouseAdapter {
@@ -28,7 +29,8 @@ public class ChessController extends MouseAdapter {
     private boolean gameOverMessageShown = false;
 
     private final RandomAi ai = new RandomAi();
-    private boolean aiEnabled = false;
+    private Timer aiTimer;
+
 
     public ChessController(Board board, BoardPanel boardPanel) {
         this.board = board;
@@ -48,6 +50,10 @@ public class ChessController extends MouseAdapter {
     }
 
     private void handleClick(int row, int col) {
+        // 人机模式下，黑方由 AI 控制，等待期间不能手动替它落子。
+        if (!board.getIfAiOff() && !board.isRedTurn() && !board.isGameOver()) {
+            return;
+        }
         if (board.isGameOver()) {
             clearSelection();
             return;
@@ -100,6 +106,7 @@ public class ChessController extends MouseAdapter {
         boardPanel.showSelection(-1, -1);
     }
     public void newGame(){
+        cancelPendingAiMove();
         board.newGame();
         gameOverMessageShown = false;
         clearSelection();
@@ -109,6 +116,7 @@ public class ChessController extends MouseAdapter {
         //先调用Board的悔棋，再返回bool
 
         if (success) {
+            cancelPendingAiMove();
             gameOverMessageShown = false;
             clearSelection();
         }
@@ -119,6 +127,7 @@ public class ChessController extends MouseAdapter {
         boolean success = board.resign();
 
         if (success) {
+            cancelPendingAiMove();
             clearSelection();
             showGameOverDialog();
 
@@ -130,6 +139,7 @@ public class ChessController extends MouseAdapter {
         boolean success = board.agreeDraw();
 
         if (success) {
+            cancelPendingAiMove();
             clearSelection();
             showGameOverDialog();
         }
@@ -142,6 +152,7 @@ public class ChessController extends MouseAdapter {
         boolean success = board.loadHistorySnapshots(snapshots);
 
         if (success) {
+            cancelPendingAiMove();
             gameOverMessageShown = false;
             clearSelection();
 
@@ -152,39 +163,58 @@ public class ChessController extends MouseAdapter {
 
         return success;
     }
-    private void playAiMove() {
-
-        if (!aiEnabled
-                || board.isGameOver()
-                || board.isRedTurn()) {
-            return;
-        }
-
-        // 对局结束或轮到红方时，不执行 AI
-        if (board.isGameOver() || board.isRedTurn()) {
-            return;
-        }
-
-        Move chosen = ai.chooseMove(board);
-
-        if (chosen == null) {
-            return;
-        }
-
-        boolean success = board.tryMove(
-                chosen.fromRow(),
-                chosen.fromCol(),
-                chosen.toRow(),
-                chosen.toCol()
-        );
-
-        if (success) {
-            clearSelection();
-
-            if (board.isGameOver() && !gameOverMessageShown) {
-                showGameOverDialog();
-            }
+    // 保留一个待执行任务，避免反复点击时安排多次 AI 落子。
+    private void cancelPendingAiMove() {
+        if (aiTimer != null) {
+            aiTimer.stop();
+            aiTimer = null;
         }
     }
 
+    public void playAiMove() {
+        cancelPendingAiMove();
+
+        if (board.isGameOver() || board.isRedTurn() || board.getIfAiOff()) {
+            return;
+        }
+
+        // 记录安排任务时的局面；新局、悔棋或读档后，不执行旧任务。
+        GameSnapshot expected = board.getSnapshot(board.getSnapshotCount() - 1);
+
+        aiTimer = new Timer(500, e -> {
+            if (e.getSource() != aiTimer) {
+                return;
+            }
+            aiTimer = null;
+
+            if (board.getIfAiOff() || board.isGameOver() || board.isRedTurn()
+                    || board.getSnapshot(board.getSnapshotCount() - 1) != expected) {
+                return;
+            }
+
+            Move chosen = ai.chooseMove(board);
+            if (chosen == null) {
+                return;
+            }
+
+            boolean success = board.tryMove(
+                    chosen.fromRow(), chosen.fromCol(),
+                    chosen.toRow(), chosen.toCol());
+
+            if (success) {
+                clearSelection();
+                if (board.isGameOver() && !gameOverMessageShown) {
+                    showGameOverDialog();
+                }
+            }
+        });
+        aiTimer.setRepeats(false);
+        aiTimer.start();
+    }
+    public void clickAiButton(){
+        board.setIfAiOff(!board.getIfAiOff());
+        clearSelection();
+        boardPanel.repaint();
+        playAiMove();
+    }
 }
