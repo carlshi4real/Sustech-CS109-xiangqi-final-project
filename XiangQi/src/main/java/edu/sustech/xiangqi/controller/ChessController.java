@@ -28,6 +28,7 @@ public class ChessController extends MouseAdapter {
     private boolean gameOverMessageShown = false;
 
     private final RandomAi ai = new RandomAi();
+    private boolean aiEnabled = false;
 
     public ChessController(Board board, BoardPanel boardPanel) {
         this.board = board;
@@ -152,6 +153,13 @@ public class ChessController extends MouseAdapter {
         return success;
     }
     private void playAiMove() {
+
+        if (!aiEnabled
+                || board.isGameOver()
+                || board.isRedTurn()) {
+            return;
+        }
+
         // 对局结束或轮到红方时，不执行 AI
         if (board.isGameOver() || board.isRedTurn()) {
             return;
