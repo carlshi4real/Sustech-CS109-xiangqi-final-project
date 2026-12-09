@@ -375,7 +375,7 @@ public class Board {
         return history.get(index);
     }
     private void restoreSnapshot(GameSnapshot snapshot) {
-        // 恢复棋盘
+        // 恢复棋盘为输入board
         for (int row = 0; row < ROWS; row++) {
             for (int col = 0; col < COLS; col++) {
                 pieces[row][col] = snapshot.getPieceAt(row, col);
@@ -691,5 +691,18 @@ public class Board {
         }
 
         return moves;
+    }
+    public Board copyForSearch() {
+        Board copy = new Board();
+
+        GameSnapshot current =
+                history.get(history.size() - 1);
+
+        copy.restoreSnapshot(current);
+
+        copy.history.clear();
+        copy.recordSnapshot();
+
+        return copy;
     }
 }

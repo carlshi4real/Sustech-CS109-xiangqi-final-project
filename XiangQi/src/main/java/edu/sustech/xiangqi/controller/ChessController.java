@@ -1,5 +1,6 @@
 package edu.sustech.xiangqi.controller;
 
+import edu.sustech.xiangqi.ai.SearchAi;
 import edu.sustech.xiangqi.model.Board;
 import edu.sustech.xiangqi.model.Piece;
 import edu.sustech.xiangqi.view.BoardPanel;
@@ -28,7 +29,7 @@ public class ChessController extends MouseAdapter {
 
     private boolean gameOverMessageShown = false;
 
-    private final RandomAi ai = new RandomAi();
+    private final SearchAi ai = new SearchAi();
     private Timer aiTimer;
 
 
