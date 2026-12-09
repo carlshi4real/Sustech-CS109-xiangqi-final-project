@@ -15,6 +15,7 @@ import java.util.ArrayList;
 
 import edu.sustech.xiangqi.ai.RandomAi;
 import edu.sustech.xiangqi.model.Move;
+import javax.swing.Timer;
 
 // 处理点击和选中状态
 public class ChessController extends MouseAdapter {
@@ -164,6 +165,7 @@ public class ChessController extends MouseAdapter {
             return;
         }
 
+        Timer timer = new Timer(500, e -> {
         boolean success = board.tryMove(
                 chosen.fromRow(),
                 chosen.fromCol(),
@@ -178,6 +180,11 @@ public class ChessController extends MouseAdapter {
                 showGameOverDialog();
             }
         }
+        });
+
+        // 设置只执行一次，然后启动
+        timer.setRepeats(false);
+        timer.start();
     }
     public void clickAiButton(){
         board.setIfAiOff(!board.getIfAiOff());
