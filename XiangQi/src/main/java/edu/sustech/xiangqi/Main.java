@@ -7,6 +7,7 @@ import edu.sustech.xiangqi.model.Move;
 import java.util.ArrayList;
 import edu.sustech.xiangqi.ai.RandomAi;
 import edu.sustech.xiangqi.ai.SearchAi;
+import edu.sustech.xiangqi.ai.BoardEncoder;
 
 import javax.swing.*;
 

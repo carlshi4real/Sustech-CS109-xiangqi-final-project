@@ -37,7 +37,7 @@ public class SearchAi {
             }
 
             int score = search(
-                    simulation, 1,
+                    simulation, 2,
                     Integer.MIN_VALUE,
                     Integer.MAX_VALUE
             );
