@@ -30,6 +30,8 @@ public class Board {
     private int blackGeneralRow = 0;
     private int blackGeneralCol = 4;
 
+    public boolean IfAiOff = true;
+
     private boolean gameOver = false;
     private String result = "";
     public boolean isGameOver() {
@@ -39,8 +41,12 @@ public class Board {
     public String getResult() {
         return result;
     }
-
-
+    public void setIfAiOff(boolean newStatue){
+        IfAiOff = newStatue;
+    }
+    public boolean getIfAiOff(){
+        return IfAiOff;
+    }
     private void recordSnapshot() {
         GameSnapshot snapshot = new GameSnapshot(
                 pieces,

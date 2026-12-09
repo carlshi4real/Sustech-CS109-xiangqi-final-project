@@ -64,6 +64,7 @@ public final class BoardPanel extends JPanel {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         drawBoard(g);
         drawPieces(g);
+        drawAiStatue(g);
         g.dispose();
     }
 
@@ -131,6 +132,15 @@ public final class BoardPanel extends JPanel {
                 g.setFont(new Font(Font.SERIF, Font.BOLD, 28));
                 drawCenteredText(g, piece.getName(), x, y);
             }
+        }
+    }
+    private void drawAiStatue(Graphics2D g){
+        if(board.getIfAiOff()){
+            g.setColor(Color.BLACK);
+            drawCenteredText(g, "AI模式：OFF", 250, 600);
+        }else{
+            g.setColor(Color.BLACK);
+            drawCenteredText(g, "AI模式：ON", 250, 600);
         }
     }
 

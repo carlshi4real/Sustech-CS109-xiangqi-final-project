@@ -29,6 +29,7 @@ public class ChessController extends MouseAdapter {
 
     private final RandomAi ai = new RandomAi();
 
+
     public ChessController(Board board, BoardPanel boardPanel) {
         this.board = board;
         this.boardPanel = boardPanel;
@@ -151,9 +152,9 @@ public class ChessController extends MouseAdapter {
 
         return success;
     }
-    private void playAiMove() {
+    public void playAiMove() {
         // 对局结束或轮到红方时，不执行 AI
-        if (board.isGameOver() || board.isRedTurn()) {
+        if (board.isGameOver() || board.isRedTurn()||board.getIfAiOff()) {
             return;
         }
 
@@ -178,5 +179,7 @@ public class ChessController extends MouseAdapter {
             }
         }
     }
-
+    public void clickAiButton(){
+        board.setIfAiOff(!board.getIfAiOff());
+    }
 }

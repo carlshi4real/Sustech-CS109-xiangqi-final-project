@@ -29,6 +29,10 @@ public class Main {
                     controller.newGame();
                 });
 
+                frame.getAIButton().addActionListener(e->{
+                    controller.clickAiButton();
+                    frame.getBoardPanel().repaint();
+                });
                 frame.getBoardPanel().addMouseListener(controller);
                 frame.setVisible(true);
             }
