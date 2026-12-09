@@ -181,5 +181,6 @@ public class ChessController extends MouseAdapter {
     }
     public void clickAiButton(){
         board.setIfAiOff(!board.getIfAiOff());
+        playAiMove();
     }
 }
