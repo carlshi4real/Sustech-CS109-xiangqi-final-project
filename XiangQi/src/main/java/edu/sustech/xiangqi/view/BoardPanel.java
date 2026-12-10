@@ -26,6 +26,14 @@ public final class BoardPanel extends JPanel {
     private int highlightedRow = -1;
     private int highlightedCol = -1;
 
+    private static final int RIGHT_X = 700;            // 右侧区域水平中心
+    private static final int STATUS_Y = 80;            // 行棋状态 y
+    private static final int AI_Y = 110;               // AI 模式 y
+
+    private static final int RECORD_X = 700;           // 记录区中心 x
+    private static final int RECORD_Y = 150;           // 记录区起始 y
+    private static final int RECORD_LINE_HEIGHT = 26;  // 行高
+    private static final int RECORD_MAX_LINES = 14;    // 最多显示步数          // 记录区起始 y
     public BoardPanel(Board board) {
         this.board = board;
         setBackground(new Color(239, 218, 179));
@@ -65,6 +73,7 @@ public final class BoardPanel extends JPanel {
         drawBoard(g);
         drawPieces(g);
         drawAiStatue(g);
+        drawRecords(g);
         g.dispose();
     }
 
@@ -96,19 +105,20 @@ public final class BoardPanel extends JPanel {
         drawCenteredText(g, "汉 界", screenX(6), riverY);
         if (board.isGameOver()) {
             g.setColor(Color.DARK_GRAY);
-            drawCenteredText(g, board.getResult(), 700, 250);
+            drawCenteredText(g, board.getResult(), RIGHT_X, STATUS_Y);
         } else if (board.isRedTurn()) {
             g.setColor(Color.RED);
-            drawCenteredText(g, "红方行棋", 700, 250);
+            drawCenteredText(g, "红方行棋", RIGHT_X, STATUS_Y);
         } else {
             g.setColor(Color.BLACK);
-            drawCenteredText(g, "黑方行棋", 700, 250);
+            drawCenteredText(g, "黑方行棋", RIGHT_X, STATUS_Y);
         }
     }
 
+
     private void drawPieces(Graphics2D g) {
-        for (int row = 0; row < Board.ROWS; row++) {
-            for (int col = 0; col < Board.COLS; col++) {
+        for (int row = 0; row < board.ROWS; row++) {
+            for (int col = 0; col < board.COLS; col++) {
                 Piece piece = board.getPieceAt(row, col);
                 if (piece == null) {
                     continue;
@@ -141,6 +151,57 @@ public final class BoardPanel extends JPanel {
         }else{
             g.setColor(Color.BLACK);
             drawCenteredText(g, "AI模式：ON", 250, 600);
+        }
+    }
+
+    private void drawRecords(Graphics2D g) {
+        int total = board.getStep();
+
+        // 底框和标题绘制代码...
+        int boxW = 240;
+        int boxH = 30 + RECORD_MAX_LINES * RECORD_LINE_HEIGHT;
+        int boxX = RECORD_X - boxW / 2;
+        int boxY = RECORD_Y - 24;
+        g.setColor(new Color(255, 248, 228, 220));
+        g.fillRoundRect(boxX, boxY, boxW, boxH, 12, 12);
+        g.setColor(new Color(120, 79, 45));
+        g.setStroke(new BasicStroke(2));
+        g.drawRoundRect(boxX, boxY, boxW, boxH, 12, 12);
+
+        g.setColor(new Color(117, 83, 51));
+        g.setFont(new Font(Font.SERIF, Font.BOLD, 20));
+        drawCenteredText(g, "着法记录", RECORD_X, RECORD_Y - 4);
+
+        if (total <= 0) {
+            g.setColor(new Color(177, 43, 39));
+            g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
+            drawCenteredText(g, "等待走棋...", RECORD_X, RECORD_Y + 30);
+            return;
+        }
+
+        // ✅ 修复重叠的核心代码
+        Font recordFont = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
+        g.setFont(recordFont);
+        FontMetrics fm = g.getFontMetrics(recordFont); // 获取字体度量[1](@ref)
+        int lineHeight = fm.getHeight();               // 动态获取真实行高[5](@ref)
+
+        int startY = RECORD_Y + 30; // 第一条记录的起始 Y 坐标
+
+        for (int i = 1; i <= total; i++) {
+            String record = board.getRecords(i);
+            if (record != null) {
+                // 最新的一步标红
+                if (i == total) {
+                    g.setColor(new Color(177, 43, 39));
+                } else {
+                    g.setColor(new Color(117, 83, 51));
+                }
+
+                // 计算当前行的 Y 坐标：起始Y + (行数-1) * 动态行高[1](@ref)
+                int currentY = startY + (i - 1) * lineHeight;
+
+                drawCenteredText(g, i + ". " + record, RECORD_X, currentY);
+            }
         }
     }
 

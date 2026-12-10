@@ -1,7 +1,8 @@
 package edu.sustech.xiangqi.model;
 
-import java.util.ArrayList;
-//用来快照棋盘
+
+import java.util.List;
+import java.util.ArrayList;//用来快照棋盘
 
 
 // 保存棋盘数据，并统一检查和执行移动
@@ -15,7 +16,7 @@ public class Board {
     private final Piece[][] pieces = new Piece[ROWS][COLS];
     private boolean redTurn = true;
     private final ArrayList<GameSnapshot> history = new ArrayList<>();
-
+    private ArrayList<ArrayList<recordStep>> recordlist = new ArrayList<>();
     public Board() {
         initializePieces();
         recordSnapshot();
@@ -29,7 +30,7 @@ public class Board {
     private int redGeneralCol = 4;
     private int blackGeneralRow = 0;
     private int blackGeneralCol = 4;
-
+    private ArrayList<recordStep> records = new ArrayList<>();
     public boolean IfAiOff = true;
 
     private boolean gameOver = false;
@@ -212,6 +213,7 @@ public class Board {
             int fromRow, int fromCol,
             int toRow, int toCol) {
 
+
         // 先判断是否合法
         if (!isLegalMove(fromRow, fromCol, toRow, toCol)) {
             return false;
@@ -251,6 +253,8 @@ public class Board {
 
         // 保存正式走棋后的局面
         recordSnapshot();
+        records.add(new recordStep(
+                new Move(fromRow, fromCol, toRow, toCol), piece));
 
         return true;
     }
@@ -404,10 +408,10 @@ public class Board {
         // 删除当前局面的快照
         history.remove(history.size() - 1);
 
+        records.remove(records.size() - 1);
         // 恢复剩下的最后一份快照
         GameSnapshot previous = history.get(history.size() - 1);
         restoreSnapshot(previous);
-
         return true;
     }
     public boolean resign() {
@@ -704,5 +708,14 @@ public class Board {
         copy.recordSnapshot();
 
         return copy;
+    }
+    public void addRecords(Piece piece,Move move){
+        records.add(new recordStep(move,piece));
+    }
+    public String getRecords(int Num){
+        return records.get(Num-1).getRecord();
+    }
+    public int getStep(){
+        return records.size();
     }
 }

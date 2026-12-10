@@ -13,7 +13,7 @@ public class recordStep {
         this.piece = piece;
     }
     //棋子名称 + 原始竖线 + 移动方式 + 目标位置
-    public String getHorizontalRecord(Move move) {
+    public String getHorizontalRecord() {
         // 计算列的差值（绝对值）
         int diff = Math.abs(move.fromCol() - move.toCol());
         // 如果差值为 0，说明没有横向移动，可以返回空或特殊处理
@@ -34,7 +34,7 @@ public class recordStep {
         }
 
     }
-    public String getVerticalRecord(Move move) {
+    public String getVerticalRecord() {
         String[] dirs ={"进","退"};
         // 计算列的差值（绝对值）
         int diff = Math.abs(move.fromRow() - move.toRow());
@@ -55,7 +55,7 @@ public class recordStep {
             return "";
         }
     }
-    public String getRecord(Piece piece,Move move){
-        return piece.getName()+getHorizontalRecord(move)+getVerticalRecord(move);
+    public String getRecord(){
+        return piece.getName()+getHorizontalRecord()+getVerticalRecord();
     }
 }
