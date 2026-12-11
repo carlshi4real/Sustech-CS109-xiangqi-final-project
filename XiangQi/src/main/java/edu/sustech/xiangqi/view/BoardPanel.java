@@ -35,7 +35,7 @@ public final class BoardPanel extends JPanel {
     private static final int RECORD_X = 700;           // 记录区中心 x
     private static final int RECORD_Y = 150;           // 记录区起始 y
     private static final int RECORD_LINE_HEIGHT = 26;  // 行高
-    private static final int RECORD_MAX_LINES = 13;    // 最多显示步数          // 记录区起始 y
+    private static final int RECORD_MAX_LINES = 12;    // 最多显示步数          // 记录区起始 y
     public BoardPanel(Board board) {
         this.board = board;
         setBackground(new Color(239, 218, 179));
