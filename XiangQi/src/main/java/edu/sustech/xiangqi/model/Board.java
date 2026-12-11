@@ -10,12 +10,12 @@ public class Board {
     // 定义棋盘大小
     public static final int ROWS = 10;
     public static final int COLS = 9;
-
+    private ArrayList<recordStep> records = new ArrayList<>();
+    public static ArrayList<ArrayList<recordStep>> recordsList = new ArrayList<>();
     // 存储棋子位置
     private final Piece[][] pieces = new Piece[ROWS][COLS];
     private boolean redTurn = true;
     private final ArrayList<GameSnapshot> history = new ArrayList<>();
-    private ArrayList<ArrayList<recordStep>> recordList = new ArrayList<>();
     public Board() {
         initializePieces();
         recordSnapshot();
@@ -29,7 +29,6 @@ public class Board {
     private int redGeneralCol = 4;
     private int blackGeneralRow = 0;
     private int blackGeneralCol = 4;
-    private final ArrayList<recordStep> records = new ArrayList<>();
     public boolean IfAiOff = true;
 
     private boolean gameOver = false;
@@ -66,7 +65,7 @@ public class Board {
                 pieces[row][col] = null;
             }
         }
-        recordList.add(records);
+        recordsList.add(records);
         records.clear();
 
         // 重新摆放 32 枚棋子
@@ -730,5 +729,8 @@ public class Board {
         }
         String r = step.getRecord();
         return (r == null || r.isEmpty()) ? null : r;
+    }
+    public int getRecordListSize(){
+        return recordsList.size();
     }
 }

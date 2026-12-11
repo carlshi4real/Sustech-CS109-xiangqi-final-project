@@ -1,9 +1,11 @@
 package edu.sustech.xiangqi;
 
 import edu.sustech.xiangqi.controller.ChessController;
+import edu.sustech.xiangqi.controller.logInController;
 import edu.sustech.xiangqi.model.Board;
 import edu.sustech.xiangqi.view.ChessFrame;
 import edu.sustech.xiangqi.view.RecordPanel;
+
 import javax.swing.*;
 import java.awt.*;
 
@@ -78,6 +80,9 @@ public class Main {
                     frame.setLocationRelativeTo(null);
                     frame.setVisible(true);
                     cardLayout.show(mainPanel, "GAME");
+                }
+                if(logInController.isLogInPage()){
+
                 }
             }
         });
