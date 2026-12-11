@@ -1,61 +1,53 @@
 package edu.sustech.xiangqi.model;
 
+// AI-assisted：根据双方视角生成基本中文着法
 public class recordStep {
-    private Move move;
-    private Piece piece;
-    private String record = "";
-    String[] CHINESE_NUM = {"", "一", "二", "三", "四", "五", "六", "七", "八", "九"};
-    String[] NUM = {"", "1", "2", "3", "4", "5", "6", "7", "8", "9"};
+    private final Move move;
+    private final Piece piece;
+    private static final String[] CHINESE_NUM =
+            {"", "一", "二", "三", "四", "五", "六", "七", "八", "九"};
 
-
-    public recordStep(Move move,Piece piece){
+    public recordStep(Move move, Piece piece) {
         this.move = move;
         this.piece = piece;
     }
-    //棋子名称 + 原始竖线 + 移动方式 + 目标位置
-    public String getHorizontalRecord() {
-        // 计算列的差值（绝对值）
-        int diff = Math.abs(move.fromCol() - move.toCol());
-        // 如果差值为 0，说明没有横向移动，可以返回空或特殊处理
-        if(move.fromRow()- move.toRow()==0) {
-            if (diff == 0) {
-                return "";
-            } else if (move.toCol() < 1 || move.toCol() > 9) {
-                return "";
-            } else {
-                if(piece.isRed()){
-                    return CHINESE_NUM[move.fromCol()]+"平" + CHINESE_NUM[move.toCol()];
-                }else{
-                    return NUM[move.fromCol()]+"平" + NUM[move.toCol()];
-                }
-            }
-        }else{
-            return "";
-        }
 
+    private int fileNumber(int col) {
+        return piece.isRed() ? 9 - col : col + 1;
     }
-    public String getVerticalRecord() {
-        String[] dirs ={"进","退"};
-        // 计算列的差值（绝对值）
-        int diff = Math.abs(move.fromRow() - move.toRow());
-        // 如果差值为 0，说明没有横向移动，可以返回空或特殊处理
-        if(move.fromCol()- move.toCol()==0) {
-            if (diff == 0) {
-                return "";
-            } else if (move.toRow() < 1 || move.toRow() > 9) {
-                return "";
-            } else{
-                if(piece.isRed()){
-                    return CHINESE_NUM[move.fromCol()]+"平" + CHINESE_NUM[move.toCol()];
-                }else{
-                    return NUM[move.fromCol()]+"平"+NUM[move.toCol()];
-                }
-            }
-        }else{
+
+    private String number(int value) {
+        return piece.isRed() ? CHINESE_NUM[value] : Integer.toString(value);
+    }
+
+    public String getHorizontalRecord() {
+        if (move.fromRow() != move.toRow()) {
             return "";
         }
+        return number(fileNumber(move.fromCol())) + "平"
+                + number(fileNumber(move.toCol()));
     }
-    public String getRecord(){
-        return piece.getName()+getHorizontalRecord()+getVerticalRecord();
+
+    public String getVerticalRecord() {
+        if (move.fromRow() == move.toRow()) {
+            return "";
+        }
+        boolean forward = piece.isRed()
+                ? move.toRow() < move.fromRow()
+                : move.toRow() > move.fromRow();
+        String direction = forward ? "进" : "退";
+        // 马、相、士用目标路号；直走棋子用移动步数。
+        int target;
+        if (piece instanceof HorsePiece || piece instanceof ElephantPiece
+                || piece instanceof AdvisorPiece) {
+            target = fileNumber(move.toCol());
+        } else {
+            target = Math.abs(move.toRow() - move.fromRow());
+        }
+        return number(fileNumber(move.fromCol())) + direction + number(target);
+    }
+
+    public String getRecord() {
+        return piece.getName() + getHorizontalRecord() + getVerticalRecord();
     }
 }

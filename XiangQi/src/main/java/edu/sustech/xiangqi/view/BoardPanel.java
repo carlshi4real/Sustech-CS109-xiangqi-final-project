@@ -117,8 +117,8 @@ public final class BoardPanel extends JPanel {
 
 
     private void drawPieces(Graphics2D g) {
-        for (int row = 0; row < board.ROWS; row++) {
-            for (int col = 0; col < board.COLS; col++) {
+        for (int row = 0; row < Board.ROWS; row++) {
+            for (int col = 0; col < Board.COLS; col++) {
                 Piece piece = board.getPieceAt(row, col);
                 if (piece == null) {
                     continue;
@@ -179,15 +179,12 @@ public final class BoardPanel extends JPanel {
             return;
         }
 
-        // ✅ 修复重叠的核心代码
-        Font recordFont = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
-        g.setFont(recordFont);
-        FontMetrics fm = g.getFontMetrics(recordFont); // 获取字体度量[1](@ref)
-        int lineHeight = fm.getHeight();               // 动态获取真实行高[5](@ref)
+        // AI-assisted：只显示最近 14 步，保持文字在记录框内。
+        g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
+        int startY = RECORD_Y + 30;
+        int firstStep = Math.max(1, total - RECORD_MAX_LINES + 1);
 
-        int startY = RECORD_Y + 30; // 第一条记录的起始 Y 坐标
-
-        for (int i = 1; i <= total; i++) {
+        for (int i = firstStep; i <= total; i++) {
             String record = board.getRecords(i);
             if (record != null) {
                 // 最新的一步标红
@@ -197,8 +194,7 @@ public final class BoardPanel extends JPanel {
                     g.setColor(new Color(117, 83, 51));
                 }
 
-                // 计算当前行的 Y 坐标：起始Y + (行数-1) * 动态行高[1](@ref)
-                int currentY = startY + (i - 1) * lineHeight;
+                int currentY = startY + (i - firstStep) * RECORD_LINE_HEIGHT;
 
                 drawCenteredText(g, i + ". " + record, RECORD_X, currentY);
             }
