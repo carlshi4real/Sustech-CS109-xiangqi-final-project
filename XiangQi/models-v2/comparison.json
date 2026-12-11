@@ -1,0 +1,6 @@
+{
+  "v1_same_old_test_mae_cp": 442.4613726864137,
+  "v2_same_old_test_mae_cp": 323.23332680458606,
+  "samples": 269,
+  "note": "Old test has been inspected before: regression comparison, not a fresh blind strength test."
+}

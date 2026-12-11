@@ -8,7 +8,19 @@ import edu.sustech.xiangqi.model.Move;
 import java.util.ArrayList;
 
 public class SearchAi {
-    private final Evaluator evaluator = new Evaluator();
+    private final Evaluator evaluator;
+    private final int searchDepth;
+
+    // 困难模式：两层搜索，使用手工评分，不加载神经网络。
+    public SearchAi() {
+        this(2, new Evaluator());
+    }
+
+    // AI-assisted：由调用方指定搜索层数及局面评分器。
+    public SearchAi(int searchDepth, Evaluator evaluator) {
+        this.searchDepth = Math.max(1, searchDepth);
+        this.evaluator = evaluator;
+    }
 
     public Move chooseMove(Board board) {
         Board simulation = board.copyForSearch();
@@ -37,7 +49,7 @@ public class SearchAi {
             }
 
             int score = search(
-                    simulation, 2,
+                    simulation, searchDepth - 1,
                     Integer.MIN_VALUE,
                     Integer.MAX_VALUE
             );

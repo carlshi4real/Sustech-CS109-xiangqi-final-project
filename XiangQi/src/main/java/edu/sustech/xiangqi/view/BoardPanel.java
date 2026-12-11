@@ -26,6 +26,8 @@ public final class BoardPanel extends JPanel {
     private int highlightedRow = -1;
     private int highlightedCol = -1;
 
+    private String aiDifficultyName = "困难";
+
     private static final int RIGHT_X = 700;            // 右侧区域水平中心
     private static final int STATUS_Y = 80;            // 行棋状态 y
     private static final int AI_Y = 110;               // AI 模式 y
@@ -33,7 +35,7 @@ public final class BoardPanel extends JPanel {
     private static final int RECORD_X = 700;           // 记录区中心 x
     private static final int RECORD_Y = 150;           // 记录区起始 y
     private static final int RECORD_LINE_HEIGHT = 26;  // 行高
-    private static final int RECORD_MAX_LINES = 14;    // 最多显示步数          // 记录区起始 y
+    private static final int RECORD_MAX_LINES = 13;    // 最多显示步数          // 记录区起始 y
     public BoardPanel(Board board) {
         this.board = board;
         setBackground(new Color(239, 218, 179));
@@ -117,8 +119,8 @@ public final class BoardPanel extends JPanel {
 
 
     private void drawPieces(Graphics2D g) {
-        for (int row = 0; row < board.ROWS; row++) {
-            for (int col = 0; col < board.COLS; col++) {
+        for (int row = 0; row < Board.ROWS; row++) {
+            for (int col = 0; col < Board.COLS; col++) {
                 Piece piece = board.getPieceAt(row, col);
                 if (piece == null) {
                     continue;
@@ -144,20 +146,25 @@ public final class BoardPanel extends JPanel {
             }
         }
     }
+    public void setAiDifficultyName(String name) {
+        aiDifficultyName = name;
+        repaint();
+    }
+
     private void drawAiStatue(Graphics2D g){
         if(board.getIfAiOff()){
             g.setColor(Color.BLACK);
             drawCenteredText(g, "AI模式：OFF", 250, 600);
         }else{
             g.setColor(Color.BLACK);
-            drawCenteredText(g, "AI模式：ON", 250, 600);
+            drawCenteredText(g, "AI模式：" + aiDifficultyName, 250, 600);
         }
     }
 
     private void drawRecords(Graphics2D g) {
         int total = board.getStep();
 
-        // 底框和标题绘制代码...
+        // 底框
         int boxW = 240;
         int boxH = 30 + RECORD_MAX_LINES * RECORD_LINE_HEIGHT;
         int boxX = RECORD_X - boxW / 2;
@@ -168,10 +175,12 @@ public final class BoardPanel extends JPanel {
         g.setStroke(new BasicStroke(2));
         g.drawRoundRect(boxX, boxY, boxW, boxH, 12, 12);
 
+        // 标题
         g.setColor(new Color(117, 83, 51));
         g.setFont(new Font(Font.SERIF, Font.BOLD, 20));
         drawCenteredText(g, "着法记录", RECORD_X, RECORD_Y - 4);
 
+        // 空记录
         if (total <= 0) {
             g.setColor(new Color(177, 43, 39));
             g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
@@ -179,29 +188,24 @@ public final class BoardPanel extends JPanel {
             return;
         }
 
-        // ✅ 修复重叠的核心代码
-        Font recordFont = new Font(Font.SANS_SERIF, Font.PLAIN, 16);
-        g.setFont(recordFont);
-        FontMetrics fm = g.getFontMetrics(recordFont); // 获取字体度量[1](@ref)
-        int lineHeight = fm.getHeight();               // 动态获取真实行高[5](@ref)
+        // 记录文本：只显示最近 RECORD_MAX_LINES 步
+        g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
+        int startY = RECORD_Y + 30;
+        int firstStep = Math.max(1, total - RECORD_MAX_LINES + 1);
 
-        int startY = RECORD_Y + 30; // 第一条记录的起始 Y 坐标
-        if(total<=0){return;}
-        for (int i = Math.max(total-17,0); i < total; i++) {
-            String record = board.getRecords(i+1);
-            if (record != null) {
-                // 最新的一步标红
-                if (i == total-1) {
-                    g.setColor(new Color(177, 43, 39));
-                } else {
-                    g.setColor(new Color(117, 83, 51));
-                }
-
-                // 计算当前行的 Y 坐标：起始Y + (行数-1) * 动态行高[1](@ref)
-                int currentY = startY + (i - Math.max(total-13,0)) * lineHeight;
-
-                drawCenteredText(g, (i+1) + ". " + record, RECORD_X, currentY);
+        for (int i = firstStep; i <= total; i++) {
+            String record = board.getRecords(i);          // 1 基序号
+            if (record == null) {
+                continue;
             }
+            // 最新一步标红
+            if (i == total) {
+                g.setColor(new Color(177, 43, 39));
+            } else {
+                g.setColor(new Color(117, 83, 51));
+            }
+            int currentY = startY + (i - firstStep) * RECORD_LINE_HEIGHT;
+            drawCenteredText(g, i + ". " + record, RECORD_X, currentY);
         }
     }
 

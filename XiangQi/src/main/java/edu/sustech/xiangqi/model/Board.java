@@ -1,7 +1,6 @@
 package edu.sustech.xiangqi.model;
 
 
-import java.util.List;
 import java.util.ArrayList;//用来快照棋盘
 
 
@@ -30,7 +29,7 @@ public class Board {
     private int redGeneralCol = 4;
     private int blackGeneralRow = 0;
     private int blackGeneralCol = 4;
-    private ArrayList<recordStep> records = new ArrayList<>();
+    private final ArrayList<recordStep> records = new ArrayList<>();
     public boolean IfAiOff = true;
 
     private boolean gameOver = false;
@@ -88,6 +87,7 @@ public class Board {
         result = "";
 
         history.clear();
+        records.clear();
         recordSnapshot();
     }
     private void initializePieces() {
@@ -406,10 +406,13 @@ public class Board {
             return false;
         }
 
-        // 删除当前局面的快照
+        // AI-assisted：结束状态也会产生快照，只有回合变化才撤销走棋记录。
+        GameSnapshot current = history.get(history.size() - 1);
+        GameSnapshot before = history.get(history.size() - 2);
+        if (current.isRedTurn() != before.isRedTurn() && !records.isEmpty()) {
+            records.remove(records.size() - 1);
+        }
         history.remove(history.size() - 1);
-
-        records.remove(records.size() - 1);
         // 恢复剩下的最后一份快照
         GameSnapshot previous = history.get(history.size() - 1);
         restoreSnapshot(previous);
@@ -613,6 +616,8 @@ public class Board {
 
         history.clear();
         history.addAll(temporary.history);
+        records.clear();
+        records.addAll(temporary.records);
 
         return true;
     }
@@ -710,15 +715,19 @@ public class Board {
 
         return copy;
     }
+
     public int getStep() {
         return records.size();
     }
 
-    /** num 是 1 基序号 */
     public String getRecords(int num) {
-        if (num < 1 || num > records.size()) return null;   // 兜底，绝不越界
+        if (num < 1 || num > records.size()) {
+            return null;
+        }
         recordStep step = records.get(num - 1);
-        if (step == null) return null;
+        if (step == null) {
+            return null;
+        }
         String r = step.getRecord();
         return (r == null || r.isEmpty()) ? null : r;
     }

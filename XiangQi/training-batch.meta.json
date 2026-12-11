@@ -1,0 +1,18 @@
+{
+  "purpose": "Random-play pipeline baseline, not final strength benchmark",
+  "games": 20,
+  "max_steps_per_game": 100,
+  "samples": 1941,
+  "seed": 42,
+  "depth": 10,
+  "threads": 1,
+  "hash_mb": 16,
+  "multipv": 1,
+  "score_perspective": "red",
+  "score_type": "exact cp; mate and bounds excluded",
+  "encoding": "14 channels x 90 squares plus turn; General Advisor Elephant Horse Rook Cannon Soldier; red then black",
+  "split_instruction": "Split by game_id, never random rows",
+  "dataset_sha256": "17365906c9aeafdcf972cc49c6244977d1d762a5c010b8af2fb31e3ba1dc5b52",
+  "Pikafish-MacOS-universal_sha256": "3a11f9034ef723bb4068e4cf88a79a12d99507474ba118fa916ec2cecd4f4abe",
+  "pikafish.nnue_sha256": "7d13d73569a9b571ba0eb20cf1596247bc2a42738967e61afef6482b231e900e"
+}

@@ -3,10 +3,9 @@ package edu.sustech.xiangqi;
 import edu.sustech.xiangqi.controller.ChessController;
 import edu.sustech.xiangqi.model.Board;
 import edu.sustech.xiangqi.view.ChessFrame;
-import edu.sustech.xiangqi.view.RecordPanel;   // 新建的棋谱面板
+import edu.sustech.xiangqi.view.RecordPanel;
 import javax.swing.*;
 import java.awt.*;
-import edu.sustech.xiangqi.view.RecordPanel;
 
 // 程序入口
 public class Main {
@@ -35,7 +34,7 @@ public class Main {
                     mainPanel.add(gameView, "GAME");
                     mainPanel.add(recordPanel, "RECORD");
 
-                    // ===== 4. 原有三个按钮逻辑保持不变 =====
+                    // ===== 4. 原有按钮逻辑 =====
                     frame.getUndoButton().addActionListener(e -> {
                         boolean success = controller.undoMove();
                         if (!success) {
@@ -50,6 +49,12 @@ public class Main {
                     frame.getAIButton().addActionListener(e -> {
                         controller.clickAiButton();
                         frame.getBoardPanel().repaint();
+                    });
+
+                    // 难度选择（合并自旧版本，避免丢失功能）
+                    frame.getAiDifficultyBox().addActionListener(e -> {
+                        controller.setAiDifficulty(
+                                frame.getAiDifficultyBox().getSelectedIndex());
                     });
 
                     frame.getBoardPanel().addMouseListener(controller);

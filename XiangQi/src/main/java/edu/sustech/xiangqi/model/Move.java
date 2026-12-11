@@ -6,4 +6,13 @@ public record Move(
         int toRow,
         int toCol
 ) {
+    public String toUci() {
+        char fromFile = (char) ('a' + fromCol);
+        int fromRank = 9 - fromRow;
+
+        char toFile = (char) ('a' + toCol);
+        int toRank = 9 - toRow;
+
+        return "" + fromFile + fromRank + toFile + toRank;
+    }
 }
