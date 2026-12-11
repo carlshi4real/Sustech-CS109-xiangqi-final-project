@@ -35,7 +35,7 @@ public final class BoardPanel extends JPanel {
     private static final int RECORD_X = 700;           // 记录区中心 x
     private static final int RECORD_Y = 150;           // 记录区起始 y
     private static final int RECORD_LINE_HEIGHT = 26;  // 行高
-    private static final int RECORD_MAX_LINES = 12;    // 最多显示步数          // 记录区起始 y
+    private static final int RECORD_MAX_LINES = 13;    // 最多显示步数          // 记录区起始 y
     public BoardPanel(Board board) {
         this.board = board;
         setBackground(new Color(239, 218, 179));
@@ -164,11 +164,17 @@ public final class BoardPanel extends JPanel {
     private void drawRecords(Graphics2D g) {
         int total = board.getStep();
 
-        // 底框
+        int startY = RECORD_Y + 34;
+        int firstStep = Math.max(1, total - RECORD_MAX_LINES + 1);
+        int showLines = Math.min(Math.max(total, 1), RECORD_MAX_LINES); // 实际要显示的条数
+
+        // 框高 = 标题区 + 记录行数*行高 + 底部余量
         int boxW = 240;
-        int boxH = 30 + RECORD_MAX_LINES * RECORD_LINE_HEIGHT;
+        int boxH = 34 + showLines * RECORD_LINE_HEIGHT + 12;
         int boxX = RECORD_X - boxW / 2;
         int boxY = RECORD_Y - 24;
+
+        // 底框
         g.setColor(new Color(255, 248, 228, 220));
         g.fillRoundRect(boxX, boxY, boxW, boxH, 12, 12);
         g.setColor(new Color(120, 79, 45));
@@ -188,25 +194,30 @@ public final class BoardPanel extends JPanel {
             return;
         }
 
-        // 记录文本：只显示最近 RECORD_MAX_LINES 步
+        int maxTextW = boxW - 16;
         g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
-        int startY = RECORD_Y + 30;
-        int firstStep = Math.max(1, total - RECORD_MAX_LINES + 1);
 
         for (int i = firstStep; i <= total; i++) {
-            String record = board.getRecords(i);          // 1 基序号
+            String record = board.getRecords(i);
             if (record == null) {
                 continue;
             }
-            // 最新一步标红
-            if (i == total) {
-                g.setColor(new Color(177, 43, 39));
-            } else {
-                g.setColor(new Color(117, 83, 51));
+            g.setColor(i == total ? new Color(177, 43, 39) : new Color(117, 83, 51));
+
+            String line = i + ". " + record;
+
+            // 太长就缩字号，防横向出框
+            int fontSize = 16;
+            Font f = g.getFont();
+            while (g.getFontMetrics(f).stringWidth(line) > maxTextW && fontSize > 11) {
+                f = new Font(Font.SANS_SERIF, Font.PLAIN, --fontSize);
             }
+            g.setFont(f);
+
             int currentY = startY + (i - firstStep) * RECORD_LINE_HEIGHT;
-            drawCenteredText(g, i + ". " + record, RECORD_X, currentY);
+            drawCenteredText(g, line, RECORD_X, currentY);
         }
+        g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
     }
 
     private void drawGridLine(Graphics2D g, int fromRow, int fromCol, int toRow, int toCol) {
