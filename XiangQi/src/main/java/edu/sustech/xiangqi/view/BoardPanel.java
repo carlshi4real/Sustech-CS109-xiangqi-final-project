@@ -186,21 +186,21 @@ public final class BoardPanel extends JPanel {
         int lineHeight = fm.getHeight();               // 动态获取真实行高[5](@ref)
 
         int startY = RECORD_Y + 30; // 第一条记录的起始 Y 坐标
-
-        for (int i = 1; i <= total; i++) {
-            String record = board.getRecords(i);
+        if(total<=0){return;}
+        for (int i = Math.max(total-17,0); i < total; i++) {
+            String record = board.getRecords(i+1);
             if (record != null) {
                 // 最新的一步标红
-                if (i == total) {
+                if (i == total-1) {
                     g.setColor(new Color(177, 43, 39));
                 } else {
                     g.setColor(new Color(117, 83, 51));
                 }
 
                 // 计算当前行的 Y 坐标：起始Y + (行数-1) * 动态行高[1](@ref)
-                int currentY = startY + (i - 1) * lineHeight;
+                int currentY = startY + (i - Math.max(total-13,0)) * lineHeight;
 
-                drawCenteredText(g, i + ". " + record, RECORD_X, currentY);
+                drawCenteredText(g, (i+1) + ". " + record, RECORD_X, currentY);
             }
         }
     }

@@ -3,7 +3,7 @@ package edu.sustech.xiangqi.view;
 import edu.sustech.xiangqi.model.Board;
 
 import javax.swing.*;
-
+import java.awt.Dimension;
 public final class ChessFrame extends JFrame {
     private static final long serialVersionUID = 1L;
 
@@ -11,6 +11,7 @@ public final class ChessFrame extends JFrame {
     private final JButton undoButton = new JButton("悔棋");
     private final JButton newGameButton = new JButton("新的一局");
     private final JButton AIButton = new JButton("AI模式");
+    private final JButton getRecordButton = new JButton("棋谱");
 
 
     public ChessFrame(Board board) {
@@ -28,8 +29,12 @@ public final class ChessFrame extends JFrame {
         AIButton.setBounds(200, 530, 80, 30);
         boardPanel.add(AIButton);
 
+        getRecordButton.setBounds(0,0,0,0);
+        boardPanel.add(getRecordButton);
         setContentPane(boardPanel);
-        setSize(1000,1000);
+
+        boardPanel.setPreferredSize(new Dimension(1000, 800)); // 棋盘面板大小
+        pack();
         setResizable(false);
         setLocationRelativeTo(null);
     }
@@ -47,4 +52,5 @@ public final class ChessFrame extends JFrame {
     }
 
     public JButton getAIButton(){return AIButton;}
+    public JButton getRecordButton(){return getRecordButton;}
 }

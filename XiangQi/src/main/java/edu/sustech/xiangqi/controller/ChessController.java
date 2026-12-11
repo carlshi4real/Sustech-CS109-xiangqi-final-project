@@ -22,7 +22,7 @@ import javax.swing.Timer;
 public class ChessController extends MouseAdapter {
     private final Board board;
     private final BoardPanel boardPanel;
-
+    public static boolean isChessPage = true;
     // 默认 -1 没有选中任何棋子
     private int selectedRow = -1;
     private int selectedCol = -1;
@@ -94,7 +94,9 @@ public class ChessController extends MouseAdapter {
         String message = board.getResult(); // 需 Board 支持
         JOptionPane.showMessageDialog(boardPanel, message, "对局结果", JOptionPane.INFORMATION_MESSAGE);
     }
-
+    public static boolean isChessPage(){
+        return isChessPage;
+    }
     private void select(int row, int col) {
         selectedRow = row;
         selectedCol = col;
@@ -111,6 +113,7 @@ public class ChessController extends MouseAdapter {
         board.newGame();
         gameOverMessageShown = false;
         clearSelection();
+        board.newGame();
     }
     public boolean undoMove() {
         boolean success = board.undoMove();
@@ -217,5 +220,10 @@ public class ChessController extends MouseAdapter {
         clearSelection();
         boardPanel.repaint();
         playAiMove();
+    }
+    public void stopAll() {
+        cancelPendingAiMove();
+        clearSelection();
+        gameOverMessageShown = true;
     }
 }

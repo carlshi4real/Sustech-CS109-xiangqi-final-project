@@ -16,7 +16,7 @@ public class Board {
     private final Piece[][] pieces = new Piece[ROWS][COLS];
     private boolean redTurn = true;
     private final ArrayList<GameSnapshot> history = new ArrayList<>();
-    private ArrayList<ArrayList<recordStep>> recordlist = new ArrayList<>();
+    private ArrayList<ArrayList<recordStep>> recordList = new ArrayList<>();
     public Board() {
         initializePieces();
         recordSnapshot();
@@ -67,6 +67,8 @@ public class Board {
                 pieces[row][col] = null;
             }
         }
+        recordList.add(records);
+        records.clear();
 
         // 重新摆放 32 枚棋子
         initializePieces();
@@ -88,7 +90,6 @@ public class Board {
         history.clear();
         recordSnapshot();
     }
-
     private void initializePieces() {
         pieces[9][3] = new AdvisorPiece(true);
         pieces[9][4] = new GeneralPiece(true);
@@ -709,13 +710,16 @@ public class Board {
 
         return copy;
     }
-    public void addRecords(Piece piece,Move move){
-        records.add(new recordStep(move,piece));
-    }
-    public String getRecords(int Num){
-        return records.get(Num-1).getRecord();
-    }
-    public int getStep(){
+    public int getStep() {
         return records.size();
+    }
+
+    /** num 是 1 基序号 */
+    public String getRecords(int num) {
+        if (num < 1 || num > records.size()) return null;   // 兜底，绝不越界
+        recordStep step = records.get(num - 1);
+        if (step == null) return null;
+        String r = step.getRecord();
+        return (r == null || r.isEmpty()) ? null : r;
     }
 }
