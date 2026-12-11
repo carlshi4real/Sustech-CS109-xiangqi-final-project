@@ -26,6 +26,8 @@ public final class BoardPanel extends JPanel {
     private int highlightedRow = -1;
     private int highlightedCol = -1;
 
+    private String aiDifficultyName = "困难";
+
     private static final int RIGHT_X = 700;            // 右侧区域水平中心
     private static final int STATUS_Y = 80;            // 行棋状态 y
     private static final int AI_Y = 110;               // AI 模式 y
@@ -144,13 +146,18 @@ public final class BoardPanel extends JPanel {
             }
         }
     }
+    public void setAiDifficultyName(String name) {
+        aiDifficultyName = name;
+        repaint();
+    }
+
     private void drawAiStatue(Graphics2D g){
         if(board.getIfAiOff()){
             g.setColor(Color.BLACK);
             drawCenteredText(g, "AI模式：OFF", 250, 600);
         }else{
             g.setColor(Color.BLACK);
-            drawCenteredText(g, "AI模式：ON", 250, 600);
+            drawCenteredText(g, "AI模式：" + aiDifficultyName, 250, 600);
         }
     }
 

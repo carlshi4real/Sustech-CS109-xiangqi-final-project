@@ -11,6 +11,8 @@ public final class ChessFrame extends JFrame {
     private final JButton undoButton = new JButton("悔棋");
     private final JButton newGameButton = new JButton("新的一局");
     private final JButton AIButton = new JButton("AI模式");
+    private final JComboBox<String> aiDifficultyBox =
+            new JComboBox<>(new String[]{"简单", "困难", "地狱"});
 
 
     public ChessFrame(Board board) {
@@ -27,6 +29,11 @@ public final class ChessFrame extends JFrame {
 
         AIButton.setBounds(200, 530, 80, 30);
         boardPanel.add(AIButton);
+
+        aiDifficultyBox.setSelectedIndex(1);
+        aiDifficultyBox.setBounds(450, 530, 120, 30);
+        aiDifficultyBox.setToolTipText("简单：随机；困难：两层手工评分搜索；地狱：三层神经网络搜索");
+        boardPanel.add(aiDifficultyBox);
 
         setContentPane(boardPanel);
         setSize(1000,1000);
@@ -47,4 +54,8 @@ public final class ChessFrame extends JFrame {
     }
 
     public JButton getAIButton(){return AIButton;}
+
+    public JComboBox<String> getAiDifficultyBox() {
+        return aiDifficultyBox;
+    }
 }

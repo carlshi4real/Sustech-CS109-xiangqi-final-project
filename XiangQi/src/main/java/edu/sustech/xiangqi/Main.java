@@ -36,6 +36,10 @@ public class Main {
                     controller.clickAiButton();
                     frame.getBoardPanel().repaint();
                 });
+                frame.getAiDifficultyBox().addActionListener(e -> {
+                    controller.setAiDifficulty(
+                            frame.getAiDifficultyBox().getSelectedIndex());
+                });
                 frame.getBoardPanel().addMouseListener(controller);
                 frame.setVisible(true);
             }

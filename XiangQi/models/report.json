@@ -1,0 +1,51 @@
+{
+  "architecture": "1261 -> tanh(32) -> 1; output multiplied by 1000 cp",
+  "dataset_sha256": "17365906c9aeafdcf972cc49c6244977d1d762a5c010b8af2fb31e3ba1dc5b52",
+  "seed": 42,
+  "best_epoch": 9,
+  "epochs_run": 39,
+  "splits": {
+    "train": {
+      "games": [
+        7,
+        20,
+        4,
+        1,
+        17,
+        6,
+        12,
+        19,
+        3,
+        5,
+        18,
+        2,
+        14,
+        9
+      ],
+      "samples": 1381,
+      "mae_cp": 172.58613840941214,
+      "constant_baseline_mae_cp": 466.42759892845964
+    },
+    "validation": {
+      "games": [
+        8,
+        13,
+        11
+      ],
+      "samples": 291,
+      "mae_cp": 341.3485660018242,
+      "constant_baseline_mae_cp": 478.59179189341853
+    },
+    "test": {
+      "games": [
+        16,
+        10,
+        15
+      ],
+      "samples": 269,
+      "mae_cp": 442.4613726864137,
+      "constant_baseline_mae_cp": 444.3458918029874
+    }
+  },
+  "warning": "Random-play small-data baseline; evaluation error is not playing strength."
+}

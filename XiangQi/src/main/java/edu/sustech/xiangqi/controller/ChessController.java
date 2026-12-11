@@ -1,6 +1,7 @@
 package edu.sustech.xiangqi.controller;
 
 import edu.sustech.xiangqi.ai.SearchAi;
+import edu.sustech.xiangqi.ai.NeuralEvaluator;
 import edu.sustech.xiangqi.model.Board;
 import edu.sustech.xiangqi.model.Piece;
 import edu.sustech.xiangqi.view.BoardPanel;
@@ -29,7 +30,14 @@ public class ChessController extends MouseAdapter {
 
     private boolean gameOverMessageShown = false;
 
-    private final SearchAi ai = new SearchAi();
+    public static final int EASY = 0;
+    public static final int HARD = 1;
+    public static final int HELL = 2;
+    private int aiDifficulty = HARD;
+    private final RandomAi randomAi = new RandomAi();
+    private final SearchAi hardAi = new SearchAi();
+    // 只有真正使用地狱模式时，才加载神经网络权重。
+    private SearchAi hellAi;
     private Timer aiTimer;
 
 
@@ -193,7 +201,7 @@ public class ChessController extends MouseAdapter {
                 return;
             }
 
-            Move chosen = ai.chooseMove(board);
+            Move chosen = chooseAiMove();
             if (chosen == null) {
                 return;
             }
@@ -212,6 +220,32 @@ public class ChessController extends MouseAdapter {
         aiTimer.setRepeats(false);
         aiTimer.start();
     }
+    // AI-assisted：三种难度分派到对应算法，切换时取消旧的待执行落子。
+    public void setAiDifficulty(int difficulty) {
+        if (difficulty < EASY || difficulty > HELL) {
+            return;
+        }
+        cancelPendingAiMove();
+        aiDifficulty = difficulty;
+        String[] names = {"简单", "困难", "地狱"};
+        boardPanel.setAiDifficultyName(names[difficulty]);
+        clearSelection();
+        playAiMove();
+    }
+
+    private Move chooseAiMove() {
+        if (aiDifficulty == EASY) {
+            return randomAi.chooseMove(board);
+        }
+        if (aiDifficulty == HARD) {
+            return hardAi.chooseMove(board);
+        }
+        if (hellAi == null) {
+            hellAi = new SearchAi(3, new NeuralEvaluator());
+        }
+        return hellAi.chooseMove(board);
+    }
+
     public void clickAiButton(){
         board.setIfAiOff(!board.getIfAiOff());
         clearSelection();
