@@ -1,6 +1,7 @@
 package edu.sustech.xiangqi.view;
 
 import edu.sustech.xiangqi.model.Board;
+import edu.sustech.xiangqi.model.GameSnapshot;
 import edu.sustech.xiangqi.model.Piece;
 
 import javax.swing.JPanel;
@@ -32,6 +33,7 @@ public final class BoardPanel extends JPanel {
     private static final int HIT_RADIUS = 23;
 
     private final Board board;
+    private GameSnapshot preview;
     private int highlightedRow = -1;
     private int highlightedCol = -1;
 
@@ -42,11 +44,18 @@ public final class BoardPanel extends JPanel {
     private final JList<String> recordList = new JList<>(recordModel);
 
     public BoardPanel(Board board) {
+        this(board, null);
+    }
+
+    BoardPanel(Board board, GameSnapshot preview) {
         this.board = board;
+        this.preview = preview;
         setBackground(new Color(239, 218, 179));
         setLayout(null);
-        createRecordPanel();
-        refreshGameInfo();
+        if (preview == null) {
+            createRecordPanel();
+            refreshGameInfo();
+        }
         setPreferredSize(new Dimension(
                 MARGIN * 2 + CELL_SIZE * (Board.COLS - 1),
                 MARGIN * 2 + CELL_SIZE * (Board.ROWS - 1)));
@@ -82,8 +91,13 @@ public final class BoardPanel extends JPanel {
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         drawBoard(g);
         drawPieces(g);
-        drawAiStatue(g);
+        if (preview == null) drawAiStatue(g);
         g.dispose();
+    }
+
+    void showSnapshot(GameSnapshot snapshot) {
+        preview = snapshot;
+        repaint();
     }
 
     private void drawBoard(Graphics2D g) {
@@ -119,7 +133,7 @@ public final class BoardPanel extends JPanel {
     private void drawPieces(Graphics2D g) {
         for (int row = 0; row < Board.ROWS; row++) {
             for (int col = 0; col < Board.COLS; col++) {
-                Piece piece = board.getPieceAt(row, col);
+                Piece piece = preview == null ? board.getPieceAt(row, col) : preview.getPieceAt(row, col);
                 if (piece == null) {
                     continue;
                 }

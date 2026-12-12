@@ -42,6 +42,10 @@ public final class GameArchive {
     }
 
     public ArrayList<GameSnapshot> read(String name) throws IOException {
+        return readBoard(name).getHistorySnapshots();
+    }
+
+    public Board readBoard(String name) throws IOException {
         if (!name.matches("[0-9_-]+[.]xq")) throw new IOException("无效文件名");
         Path file = directory.resolve(name);
         if (Files.size(file) > 1000000) throw new IOException("棋谱过大");
@@ -59,6 +63,6 @@ public final class GameArchive {
         if (end.endsWith("对方认输")) replay.resign();
         if (end.equals("END:双方同意和棋")) replay.agreeDraw();
         if (!end.equals("END:" + replay.getResult())) throw new IOException("棋谱结局不符");
-        return replay.getHistorySnapshots();
+        return replay;
     }
 }
