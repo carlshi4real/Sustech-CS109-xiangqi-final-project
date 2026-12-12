@@ -90,7 +90,7 @@ public class Main {
                 if (save(frame, archive, board) || JOptionPane.showConfirmDialog(frame,
                         "保存失败，仍要退出吗？", "退出", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
                     controller.stopAll();
-                    frame.dispose();
+                    frame.setDefaultCloseOperation(WindowConstants.EXIT_ON_CLOSE);
                 }
             }
         });

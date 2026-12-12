@@ -3,6 +3,8 @@ package edu.sustech.xiangqi.view;
 import edu.sustech.xiangqi.model.Board;
 import edu.sustech.xiangqi.model.GameSnapshot;
 import edu.sustech.xiangqi.model.Piece;
+import edu.sustech.xiangqi.model.Move;
+import edu.sustech.xiangqi.model.GeneralPiece;
 
 import javax.swing.JPanel;
 import javax.swing.JLabel;
@@ -36,6 +38,10 @@ public final class BoardPanel extends JPanel {
     private GameSnapshot preview;
     private int highlightedRow = -1;
     private int highlightedCol = -1;
+    private final boolean[][] targets = new boolean[Board.ROWS][Board.COLS];
+    private Move lastMove;
+    private boolean checked;
+    private static final Color JADE = new Color(0, 109, 99);
 
     private String aiDifficultyName = "困难";
 
@@ -90,6 +96,7 @@ public final class BoardPanel extends JPanel {
         Graphics2D g = (Graphics2D) graphics.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         drawBoard(g);
+        if (preview == null) drawHints(g);
         drawPieces(g);
         if (preview == null) drawAiStatue(g);
         g.dispose();
@@ -130,6 +137,33 @@ public final class BoardPanel extends JPanel {
     }
 
 
+    private void drawHints(Graphics2D graphics) {
+        if (lastMove != null) {
+            int startX = screenX(lastMove.fromCol());
+            int startY = screenY(lastMove.fromRow());
+            graphics.setColor(new Color(169, 93, 5));
+            graphics.setStroke(new BasicStroke(3));
+            graphics.drawOval(startX - 10, startY - 10, 20, 20);
+            graphics.drawOval(screenX(lastMove.toCol()) - 24, screenY(lastMove.toRow()) - 24, 48, 48);
+        }
+        if (highlightedRow < 0) return;
+        for (int row = 0; row < Board.ROWS; row++) {
+            for (int col = 0; col < Board.COLS; col++) {
+                if (!targets[row][col]) continue;
+                int centerX = screenX(col);
+                int centerY = screenY(row);
+                if (board.getPieceAt(row, col) == null) {
+                    graphics.setColor(JADE);
+                    graphics.fillOval(centerX - 6, centerY - 6, 12, 12);
+                } else {
+                    graphics.setColor(new Color(204, 38, 26));
+                    graphics.setStroke(new BasicStroke(3));
+                    graphics.drawOval(centerX - 24, centerY - 24, 48, 48);
+                }
+            }
+        }
+    }
+
     private void drawPieces(Graphics2D g) {
         for (int row = 0; row < Board.ROWS; row++) {
             for (int col = 0; col < Board.COLS; col++) {
@@ -140,11 +174,24 @@ public final class BoardPanel extends JPanel {
 
                 int x = screenX(col);
                 int y = screenY(row);
+                if (checked && piece instanceof GeneralPiece && piece.isRed() == board.isRedTurn()) {
+                    g.setColor(new Color(225, 30, 15, 70));
+                    g.fillOval(x - 29, y - 29, 58, 58);
+                    g.setColor(new Color(211, 25, 15));
+                    g.setStroke(new BasicStroke(4));
+                    g.drawOval(x - 24, y - 24, 48, 48);
+                }
                 if (row == highlightedRow && col == highlightedCol) {
-                    g.setColor(new Color(31, 120, 119));
-                    g.setStroke(new BasicStroke(3));
-                    int radius = PIECE_RADIUS + 5;
-                    g.drawOval(x - radius, y - radius, radius * 2, radius * 2);
+                    g.setColor(JADE);
+                    g.setStroke(new BasicStroke(3, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    for (int horizontal = -1; horizontal <= 1; horizontal += 2) {
+                        for (int vertical = -1; vertical <= 1; vertical += 2) {
+                            int cornerX = x + horizontal * 23;
+                            int cornerY = y + vertical * 23;
+                            g.drawLine(cornerX, cornerY, cornerX - horizontal * 10, cornerY);
+                            g.drawLine(cornerX, cornerY, cornerX, cornerY - vertical * 10);
+                        }
+                    }
                 }
 
                 g.setColor(new Color(255, 248, 228));
@@ -234,11 +281,21 @@ public final class BoardPanel extends JPanel {
     }
 
     public void refreshGameInfo() {
+        checked = board.isInCheck(board.isRedTurn());
+        var moves = board.recordedMoves();
+        lastMove = moves.isEmpty() ? null : moves.get(moves.size() - 1);
+        if (board.isInside(highlightedRow, highlightedCol)) {
+            for (int row = 0; row < Board.ROWS; row++) {
+                for (int col = 0; col < Board.COLS; col++) {
+                    targets[row][col] = board.isLegalMove(highlightedRow, highlightedCol, row, col);
+                }
+            }
+        }
         if (board.isGameOver()) {
             turnLabel.setText(board.getResult());
             turnLabel.setForeground(Color.DARK_GRAY);
         } else {
-            turnLabel.setText(board.isRedTurn() ? "红方行棋" : "黑方行棋");
+            turnLabel.setText((board.isRedTurn() ? "红方行棋" : "黑方行棋") + (checked ? " · 被将军" : ""));
             turnLabel.setForeground(board.isRedTurn() ? Color.RED : Color.BLACK);
         }
 
