@@ -1,0 +1,14 @@
+{
+  "architecture": "1261-tanh32-linear1",
+  "output_scale_cp": 1000,
+  "format": "little-endian float32",
+  "count": 40417,
+  "sha256": "3f4dc5aef39e7b6031265a8a1245f56af7c30dc3990ce48c0d738d2076a84d6f",
+  "source_weights_sha256": "9459cfd2434f1625d54aab7ab512e20f6a214da24816fdc25937c4fb8450caaf",
+  "order": [
+    "w1[1261][32] row major",
+    "b1[32]",
+    "w2[32]",
+    "b2[1]"
+  ]
+}

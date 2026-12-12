@@ -1,0 +1,20 @@
+{
+  "credits": "原版 Java 由Carl与一名同伴手搓，移植版由 AI 移植。",
+  "runtime": "Browser JavaScript modules and SVG; AI in a dedicated Web Worker",
+  "levels": {
+    "easy": "Random legal moves",
+    "hard": "Iterative search up to 2 plies, handcrafted evaluator, 400ms target budget",
+    "hell": "Iterative search up to 3 plies, trained neural evaluator, 900ms target budget"
+  },
+  "parity": "240 Java positions, 1476 assertions; float32 inference max absolute difference 0.000021 cp",
+  "independent_games": true,
+  "java_original_modified": false,
+  "limitations": [
+    "No long-check or long-chase tournament adjudication",
+    "Search may use a completed shallower depth on slow devices",
+    "Training quality limits neural playing strength",
+    "Local saved game is specific to the browser and origin"
+  ],
+  "preview": "npm run dev (Node.js 22 or later); open http://127.0.0.1:4173",
+  "tests": "npm test from web-xiangqi directory in the repository"
+}

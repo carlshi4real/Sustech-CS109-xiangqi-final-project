@@ -1,0 +1,1 @@
+{"name":"carl-xiangqi-browser","private":true,"type":"module","description":"原版 Java 由Carl与一名同伴手搓，移植版由 AI 移植。","scripts":{"dev":"node serve.mjs","test":"node tests/engine.test.mjs"}}

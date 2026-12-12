@@ -4,6 +4,15 @@ import edu.sustech.xiangqi.model.Board;
 import edu.sustech.xiangqi.model.Piece;
 
 import javax.swing.JPanel;
+import javax.swing.JLabel;
+import javax.swing.JList;
+import javax.swing.DefaultListModel;
+import javax.swing.DefaultListCellRenderer;
+import javax.swing.JScrollPane;
+import javax.swing.BorderFactory;
+import javax.swing.SwingConstants;
+import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -28,17 +37,16 @@ public final class BoardPanel extends JPanel {
 
     private String aiDifficultyName = "困难";
 
-    private static final int RIGHT_X = 700;            // 右侧区域水平中心
-    private static final int STATUS_Y = 80;            // 行棋状态 y
-    private static final int AI_Y = 110;               // AI 模式 y
+    private final JLabel turnLabel = new JLabel("", SwingConstants.CENTER);
+    private final DefaultListModel<String> recordModel = new DefaultListModel<>();
+    private final JList<String> recordList = new JList<>(recordModel);
 
-    private static final int RECORD_X = 700;           // 记录区中心 x
-    private static final int RECORD_Y = 150;           // 记录区起始 y
-    private static final int RECORD_LINE_HEIGHT = 26;  // 行高
-    private static final int RECORD_MAX_LINES = 13;    // 最多显示步数          // 记录区起始 y
     public BoardPanel(Board board) {
         this.board = board;
         setBackground(new Color(239, 218, 179));
+        setLayout(null);
+        createRecordPanel();
+        refreshGameInfo();
         setPreferredSize(new Dimension(
                 MARGIN * 2 + CELL_SIZE * (Board.COLS - 1),
                 MARGIN * 2 + CELL_SIZE * (Board.ROWS - 1)));
@@ -63,7 +71,7 @@ public final class BoardPanel extends JPanel {
     public void showSelection(int row, int col) {
         highlightedRow = row;
         highlightedCol = col;
-
+        refreshGameInfo();
         repaint();
     }
 
@@ -75,7 +83,6 @@ public final class BoardPanel extends JPanel {
         drawBoard(g);
         drawPieces(g);
         drawAiStatue(g);
-        drawRecords(g);
         g.dispose();
     }
 
@@ -105,16 +112,7 @@ public final class BoardPanel extends JPanel {
         int riverY = (screenY(4) + screenY(5)) / 2;
         drawCenteredText(g, "楚 河", screenX(2), riverY);
         drawCenteredText(g, "汉 界", screenX(6), riverY);
-        if (board.isGameOver()) {
-            g.setColor(Color.DARK_GRAY);
-            drawCenteredText(g, board.getResult(), RIGHT_X, STATUS_Y);
-        } else if (board.isRedTurn()) {
-            g.setColor(Color.RED);
-            drawCenteredText(g, "红方行棋", RIGHT_X, STATUS_Y);
-        } else {
-            g.setColor(Color.BLACK);
-            drawCenteredText(g, "黑方行棋", RIGHT_X, STATUS_Y);
-        }
+
     }
 
 
@@ -161,63 +159,95 @@ public final class BoardPanel extends JPanel {
         }
     }
 
-    private void drawRecords(Graphics2D g) {
+    private void createRecordPanel() {
+        Color paper = new Color(255, 248, 228);
+        Color brown = new Color(120, 79, 45);
+
+        // 右侧整体区域：使用 Swing 布局管理状态栏和棋谱列表。
+        JPanel sidePanel = new JPanel(new BorderLayout(0, 12));
+        sidePanel.setBounds(500, 26, 470, 495);
+        sidePanel.setOpaque(false);
+        sidePanel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
+
+        turnLabel.setFont(new Font(Font.SERIF, Font.BOLD, 24));
+        turnLabel.setPreferredSize(new Dimension(440, 60));
+        sidePanel.add(turnLabel, BorderLayout.NORTH);
+
+        JPanel recordPanel = new JPanel(new BorderLayout());
+        recordPanel.setBackground(paper);
+        recordPanel.setBorder(BorderFactory.createTitledBorder(
+                BorderFactory.createLineBorder(brown, 2), "着法记录",
+                javax.swing.border.TitledBorder.CENTER,
+                javax.swing.border.TitledBorder.TOP,
+                new Font(Font.SERIF, Font.BOLD, 22), brown));
+
+        recordList.setBackground(paper);
+        recordList.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 18));
+        recordList.setFixedCellHeight(32);
+        recordList.setFocusable(false);
+        recordList.setCellRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(
+                    JList<?> list, Object value, int index,
+                    boolean selected, boolean focus) {
+                JLabel label = (JLabel) super.getListCellRendererComponent(
+                        list, value, index, false, false);
+                label.setHorizontalAlignment(SwingConstants.CENTER);
+                int availableWidth = list.getVisibleRect().width
+                        - label.getInsets().left - label.getInsets().right;
+                Font font = list.getFont();
+                while (availableWidth > 0 && font.getSize() > 11
+                        && label.getFontMetrics(font).stringWidth(label.getText()) > availableWidth) {
+                    font = font.deriveFont(font.getSize2D() - 1);
+                }
+                label.setFont(font);
+                label.setForeground(index == recordModel.size() - 1
+                        ? new Color(177, 43, 39) : brown);
+                return label;
+            }
+        });
+
+        JScrollPane scrollPane = new JScrollPane(recordList,
+                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
+                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder(8, 12, 12, 12));
+        scrollPane.setBackground(paper);
+        scrollPane.getViewport().setBackground(paper);
+        scrollPane.getVerticalScrollBar().setUnitIncrement(32);
+        recordPanel.add(scrollPane, BorderLayout.CENTER);
+        sidePanel.add(recordPanel, BorderLayout.CENTER);
+        add(sidePanel);
+    }
+
+    public void refreshGameInfo() {
+        if (board.isGameOver()) {
+            turnLabel.setText(board.getResult());
+            turnLabel.setForeground(Color.DARK_GRAY);
+        } else {
+            turnLabel.setText(board.isRedTurn() ? "红方行棋" : "黑方行棋");
+            turnLabel.setForeground(board.isRedTurn() ? Color.RED : Color.BLACK);
+        }
+
         int total = board.getStep();
-
-        int startY = RECORD_Y + 34;
-        int firstStep = Math.max(1, total - RECORD_MAX_LINES + 1);
-        int showLines = Math.min(Math.max(total, 1), RECORD_MAX_LINES); // 实际要显示的条数
-
-        // 框高 = 标题区 + 记录行数*行高 + 底部余量
-        int boxW = 240;
-        int boxH = 34 + showLines * RECORD_LINE_HEIGHT + 12;
-        int boxX = RECORD_X - boxW / 2;
-        int boxY = RECORD_Y - 24;
-
-        // 底框
-        g.setColor(new Color(255, 248, 228, 220));
-        g.fillRoundRect(boxX, boxY, boxW, boxH, 12, 12);
-        g.setColor(new Color(120, 79, 45));
-        g.setStroke(new BasicStroke(2));
-        g.drawRoundRect(boxX, boxY, boxW, boxH, 12, 12);
-
-        // 标题
-        g.setColor(new Color(117, 83, 51));
-        g.setFont(new Font(Font.SERIF, Font.BOLD, 20));
-        drawCenteredText(g, "着法记录", RECORD_X, RECORD_Y - 4);
-
-        // 空记录
-        if (total <= 0) {
-            g.setColor(new Color(177, 43, 39));
-            g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
-            drawCenteredText(g, "等待走棋...", RECORD_X, RECORD_Y + 30);
-            return;
+        boolean changed = recordModel.size() != Math.max(1, total);
+        for (int i = 0; !changed && i < total; i++) {
+            changed = !recordModel.get(i).equals((i + 1) + ". " + board.getRecords(i + 1));
         }
-
-        int maxTextW = boxW - 16;
-        g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
-
-        for (int i = firstStep; i <= total; i++) {
-            String record = board.getRecords(i);
-            if (record == null) {
-                continue;
-            }
-            g.setColor(i == total ? new Color(177, 43, 39) : new Color(117, 83, 51));
-
-            String line = i + ". " + record;
-
-            // 太长就缩字号，防横向出框
-            int fontSize = 16;
-            Font f = g.getFont();
-            while (g.getFontMetrics(f).stringWidth(line) > maxTextW && fontSize > 11) {
-                f = new Font(Font.SANS_SERIF, Font.PLAIN, --fontSize);
-            }
-            g.setFont(f);
-
-            int currentY = startY + (i - firstStep) * RECORD_LINE_HEIGHT;
-            drawCenteredText(g, line, RECORD_X, currentY);
+        if (total == 0) {
+            changed = recordModel.size() != 1
+                    || !"等待走棋...".equals(recordModel.get(0));
         }
-        g.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 16));
+        if (!changed) return;
+
+        recordModel.clear();
+        if (total == 0) {
+            recordModel.addElement("等待走棋...");
+        } else {
+            for (int i = 1; i <= total; i++) {
+                recordModel.addElement(i + ". " + board.getRecords(i));
+            }
+            recordList.ensureIndexIsVisible(total - 1);
+        }
     }
 
     private void drawGridLine(Graphics2D g, int fromRow, int fromCol, int toRow, int toCol) {
