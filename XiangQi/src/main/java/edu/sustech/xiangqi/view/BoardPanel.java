@@ -40,15 +40,17 @@ public final class BoardPanel extends JPanel {
     private int highlightedCol = -1;
     private final boolean[][] targets = new boolean[Board.ROWS][Board.COLS];
     private Move lastMove;
+    private final EffectManager effects = new EffectManager(this);
+    private boolean checked;
     private static final long MOVE_DURATION = 150_000_000L;
     private long moveStarted;
     private final javax.swing.Timer motion = new javax.swing.Timer(16, event -> {
         if (System.nanoTime() - moveStarted >= MOVE_DURATION) {
             ((javax.swing.Timer) event.getSource()).stop();
+            finishMove();
         }
         repaint();
     });
-    private boolean checked;
     private static final Color JADE = new Color(0, 109, 99);
 
     private String aiDifficultyName = "困难";
@@ -93,6 +95,7 @@ public final class BoardPanel extends JPanel {
 
     public void showSelection(int row, int col) {
         motion.stop();
+        effects.stop();
         highlightedRow = row;
         highlightedCol = col;
         refreshGameInfo();
@@ -108,6 +111,7 @@ public final class BoardPanel extends JPanel {
         if (preview == null) drawHints(g);
         drawPieces(g);
         if (motion.isRunning()) drawMovingPiece(g);
+        effects.paint(g, screenX(4), (screenY(4) + screenY(5)) / 2);
         if (preview == null) drawAiStatue(g);
         g.dispose();
     }
@@ -174,6 +178,12 @@ public final class BoardPanel extends JPanel {
         }
     }
 
+    private void finishMove() {
+        Piece captured = board.getSnapshot(board.getSnapshotCount() - 2)
+                .getPieceAt(lastMove.toRow(), lastMove.toCol());
+        effects.land(screenX(lastMove.toCol()), screenY(lastMove.toRow()), captured != null, checked);
+    }
+
     public void animateLastMove() {
         if (lastMove == null || preview != null) return;
         moveStarted = System.nanoTime();
@@ -197,6 +207,18 @@ public final class BoardPanel extends JPanel {
                 Piece piece = preview == null ? board.getPieceAt(row, col) : preview.getPieceAt(row, col);
                 if (motion.isRunning() && row == lastMove.toRow() && col == lastMove.toCol()) {
                     piece = board.getSnapshot(board.getSnapshotCount() - 2).getPieceAt(row, col);
+                    if (piece != null && EffectManager.visuals) {
+                        double scale = Math.min(1, Math.max(0, (MOVE_DURATION - (System.nanoTime() - moveStarted)) / 85000000.0));
+                        if (scale > 0) {
+                            Graphics2D fading = (Graphics2D) g.create();
+                            fading.translate(screenX(col), screenY(row));
+                            fading.scale(scale, scale);
+                            fading.setComposite(java.awt.AlphaComposite.SrcOver.derive((float) scale));
+                            drawPiece(fading, piece, 0, 0);
+                            fading.dispose();
+                        }
+                        continue;
+                    }
                 }
                 if (piece == null) {
                     continue;
@@ -205,7 +227,7 @@ public final class BoardPanel extends JPanel {
                 int x = screenX(col);
                 int y = screenY(row);
                 if (checked && piece instanceof GeneralPiece && piece.isRed() == board.isRedTurn()) {
-                    g.setColor(new Color(225, 30, 15, 70));
+                    g.setColor(new Color(225, 30, 15, effects.haloAlpha()));
                     g.fillOval(x - 29, y - 29, 58, 58);
                     g.setColor(new Color(211, 25, 15));
                     g.setStroke(new BasicStroke(4));

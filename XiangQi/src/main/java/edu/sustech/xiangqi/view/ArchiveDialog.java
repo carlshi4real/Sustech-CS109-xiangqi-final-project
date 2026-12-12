@@ -62,7 +62,21 @@ public final class ArchiveDialog extends JDialog {
                     button.setEnabled(table.getSelectedRow() >= 0));
         }
         actions.add(close);
-        panel.add(actions, BorderLayout.SOUTH);
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.setOpaque(false);
+        JPanel settings = new JPanel();
+        settings.setOpaque(false);
+        JCheckBox visuals = new JCheckBox("吃子与将军特效", EffectManager.visuals);
+        JCheckBox sound = new JCheckBox("对局音效", EffectManager.sound);
+        java.awt.event.ActionListener update = event ->
+                EffectManager.configure(visuals.isSelected(), sound.isSelected());
+        visuals.addActionListener(update);
+        sound.addActionListener(update);
+        settings.add(visuals);
+        settings.add(sound);
+        footer.add(settings, BorderLayout.NORTH);
+        footer.add(actions, BorderLayout.SOUTH);
+        panel.add(footer, BorderLayout.SOUTH);
         close.addActionListener(event -> dispose());
         replay.addActionListener(event -> choose(true));
         restore.addActionListener(event -> choose(false));
