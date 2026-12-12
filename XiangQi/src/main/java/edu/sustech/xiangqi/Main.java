@@ -5,6 +5,7 @@ import edu.sustech.xiangqi.controller.logInController;
 import edu.sustech.xiangqi.model.Board;
 import edu.sustech.xiangqi.view.ChessFrame;
 import edu.sustech.xiangqi.view.RecordPanel;
+import edu.sustech.xiangqi.view.ArchiveDialog;
 
 import javax.swing.*;
 import java.awt.*;
@@ -65,18 +66,13 @@ public class Main {
             if (board.getSnapshotCount() <= 1) JOptionPane.showMessageDialog(frame, "暂无着法");
             else if (save(frame, archive, board)) JOptionPane.showMessageDialog(frame, "棋局已保存");
         });
-        java.awt.event.ActionListener selectGame = event -> {
-            boolean preview = event.getSource() == records.replay;
+        records.manage.addActionListener(event -> {
+            ArchiveDialog dialog = new ArchiveDialog(frame, archive);
+            dialog.setVisible(true);
+            String name = dialog.selectedName();
+            if (name == null) return;
             try {
-                String[] names = archive.names().toArray(String[]::new);
-                if (names.length == 0) {
-                    JOptionPane.showMessageDialog(frame, "暂无历史棋局");
-                    return;
-                }
-                String name = (String) JOptionPane.showInputDialog(frame, preview ? "选择要回放的棋局" : "选择要恢复的棋局",
-                        "历史棋局", JOptionPane.PLAIN_MESSAGE, null, names, names[0]);
-                if (name == null) return;
-                if (preview) {
+                if (dialog.isPreview()) {
                     records.showGame(archive.readBoard(name), name);
                     return;
                 }
@@ -87,9 +83,7 @@ public class Main {
             } catch (IOException error) {
                 JOptionPane.showMessageDialog(frame, "读取棋谱失败：" + error.getMessage());
             }
-        };
-        records.load.addActionListener(selectGame);
-        records.replay.addActionListener(selectGame);
+        });
         frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         frame.addWindowListener(new WindowAdapter() {
             @Override public void windowClosing(WindowEvent event) {

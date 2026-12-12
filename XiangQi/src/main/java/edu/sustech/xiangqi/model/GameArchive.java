@@ -19,9 +19,44 @@ public final class GameArchive {
         if (Files.notExists(directory)) return List.of();
         try (var files = Files.list(directory)) {
             return files.map(path -> path.getFileName().toString())
-                    .filter(name -> name.matches("[0-9_-]+[.]xq"))
+                    .filter(name -> valid(name) && Files.isRegularFile(directory.resolve(name), LinkOption.NOFOLLOW_LINKS))
                     .sorted(Comparator.reverseOrder()).toList();
         }
+    }
+
+    private boolean valid(String name) {
+        return name != null && name.matches("[\\p{L}\\p{N}_-][\\p{L}\\p{N} _-]{0,59}[.]xq");
+    }
+
+    private Path existing(String name) throws IOException {
+        if (!valid(name) || !Files.isRegularFile(directory.resolve(name), LinkOption.NOFOLLOW_LINKS))
+            throw new IOException("棋谱不存在或名称无效");
+        return directory.resolve(name);
+    }
+
+    public String rename(String name, String title) throws IOException {
+        String target = title.strip() + ".xq";
+        if (!valid(target)) throw new IOException("请输入 1–60 个文字、数字、空格、下划线或短横线");
+        Path source = existing(name);
+        if (!name.equals(target)) {
+            try {
+                Files.move(source, directory.resolve(target));
+            } catch (FileAlreadyExistsException error) {
+                throw new IOException("已有同名棋谱，请换一个名称");
+            }
+        }
+        return target;
+    }
+
+    public void remove(String name) throws IOException {
+        Path source = existing(name);
+        Path trash = directory.resolve(".trash");
+        Files.createDirectories(trash);
+        Files.move(source, trash.resolve(UUID.randomUUID() + "-" + name));
+    }
+
+    public long savedAt(String name) throws IOException {
+        return Files.getLastModifiedTime(existing(name)).toMillis();
     }
 
     public void save(Board board) throws IOException {
@@ -46,8 +81,7 @@ public final class GameArchive {
     }
 
     public Board readBoard(String name) throws IOException {
-        if (!name.matches("[0-9_-]+[.]xq")) throw new IOException("无效文件名");
-        Path file = directory.resolve(name);
+        Path file = existing(name);
         if (Files.size(file) > 1000000) throw new IOException("棋谱过大");
         List<String> lines = Files.readAllLines(file);
         if (lines.size() < 2 || !"XQ1".equals(lines.get(0))) throw new IOException("无效棋谱");

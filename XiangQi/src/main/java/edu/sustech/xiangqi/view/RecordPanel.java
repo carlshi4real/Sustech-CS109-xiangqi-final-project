@@ -18,8 +18,7 @@ public class RecordPanel extends JPanel {
     private Board source;
     private Runnable onBack;
     public final JButton save = new JButton("保存当前棋局");
-    public final JButton load = new JButton("恢复历史棋局");
-    public final JButton replay = new JButton("回放历史棋局");
+    public final JButton manage = new JButton("管理棋谱");
 
     public RecordPanel(Board board) {
         this.board = board;
@@ -36,9 +35,8 @@ public class RecordPanel extends JPanel {
         top.setOpaque(false);
         top.add(back);
         top.add(current);
-        top.add(replay);
+        top.add(manage);
         top.add(save);
-        top.add(load);
         add(top, BorderLayout.NORTH);
 
         JPanel left = new JPanel(new BorderLayout());
