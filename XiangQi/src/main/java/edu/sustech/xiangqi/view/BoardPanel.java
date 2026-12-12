@@ -40,6 +40,14 @@ public final class BoardPanel extends JPanel {
     private int highlightedCol = -1;
     private final boolean[][] targets = new boolean[Board.ROWS][Board.COLS];
     private Move lastMove;
+    private static final long MOVE_DURATION = 150_000_000L;
+    private long moveStarted;
+    private final javax.swing.Timer motion = new javax.swing.Timer(16, event -> {
+        if (System.nanoTime() - moveStarted >= MOVE_DURATION) {
+            ((javax.swing.Timer) event.getSource()).stop();
+        }
+        repaint();
+    });
     private boolean checked;
     private static final Color JADE = new Color(0, 109, 99);
 
@@ -84,6 +92,7 @@ public final class BoardPanel extends JPanel {
     }
 
     public void showSelection(int row, int col) {
+        motion.stop();
         highlightedRow = row;
         highlightedCol = col;
         refreshGameInfo();
@@ -98,6 +107,7 @@ public final class BoardPanel extends JPanel {
         drawBoard(g);
         if (preview == null) drawHints(g);
         drawPieces(g);
+        if (motion.isRunning()) drawMovingPiece(g);
         if (preview == null) drawAiStatue(g);
         g.dispose();
     }
@@ -164,10 +174,30 @@ public final class BoardPanel extends JPanel {
         }
     }
 
+    public void animateLastMove() {
+        if (lastMove == null || preview != null) return;
+        moveStarted = System.nanoTime();
+        motion.restart();
+        repaint();
+    }
+
+    private void drawMovingPiece(Graphics2D graphics) {
+        double fraction = Math.min(1.0, (System.nanoTime() - moveStarted) / (double) MOVE_DURATION);
+        double progress = fraction * fraction * (3 - 2 * fraction);
+        int startX = screenX(lastMove.fromCol());
+        int startY = screenY(lastMove.fromRow());
+        int centerX = startX + (int) Math.round((screenX(lastMove.toCol()) - startX) * progress);
+        int centerY = startY + (int) Math.round((screenY(lastMove.toRow()) - startY) * progress);
+        drawPiece(graphics, board.getPieceAt(lastMove.toRow(), lastMove.toCol()), centerX, centerY);
+    }
+
     private void drawPieces(Graphics2D g) {
         for (int row = 0; row < Board.ROWS; row++) {
             for (int col = 0; col < Board.COLS; col++) {
                 Piece piece = preview == null ? board.getPieceAt(row, col) : preview.getPieceAt(row, col);
+                if (motion.isRunning() && row == lastMove.toRow() && col == lastMove.toCol()) {
+                    piece = board.getSnapshot(board.getSnapshotCount() - 2).getPieceAt(row, col);
+                }
                 if (piece == null) {
                     continue;
                 }
@@ -194,16 +224,23 @@ public final class BoardPanel extends JPanel {
                     }
                 }
 
-                g.setColor(new Color(255, 248, 228));
-                g.fillOval(x - PIECE_RADIUS, y - PIECE_RADIUS, PIECE_RADIUS * 2, PIECE_RADIUS * 2);
-                g.setColor(new Color(120, 79, 45));
-                g.setStroke(new BasicStroke(2));
-                g.drawOval(x - PIECE_RADIUS, y - PIECE_RADIUS, PIECE_RADIUS * 2, PIECE_RADIUS * 2);
-                g.setColor(piece.isRed() ? new Color(177, 43, 39) : new Color(43, 43, 43));
-                g.setFont(new Font(Font.SERIF, Font.BOLD, 28));
-                drawCenteredText(g, piece.getName(), x, y);
+                drawPiece(g, piece, x, y);
             }
         }
+    }
+
+    private void drawPiece(Graphics2D graphics, Piece piece, int centerX, int centerY) {
+        int left = centerX - PIECE_RADIUS;
+        int top = centerY - PIECE_RADIUS;
+        int diameter = PIECE_RADIUS * 2;
+        graphics.setColor(new Color(255, 248, 228));
+        graphics.fillOval(left, top, diameter, diameter);
+        graphics.setColor(new Color(120, 79, 45));
+        graphics.setStroke(new BasicStroke(2));
+        graphics.drawOval(left, top, diameter, diameter);
+        graphics.setColor(piece.isRed() ? new Color(177, 43, 39) : new Color(43, 43, 43));
+        graphics.setFont(new Font(Font.SERIF, Font.BOLD, 28));
+        drawCenteredText(graphics, piece.getName(), centerX, centerY);
     }
     public void setAiDifficultyName(String name) {
         aiDifficultyName = name;

@@ -89,6 +89,7 @@ public class ChessController extends MouseAdapter {
         // 只调用一次 tryMove
         if (board.tryMove(selectedRow, selectedCol, row, col)) {
             clearSelection();
+            boardPanel.animateLastMove();
             if (board.isGameOver() && !gameOverMessageShown) {
                 showGameOverDialog();
             }
@@ -210,6 +211,7 @@ public class ChessController extends MouseAdapter {
 
             if (success) {
                 clearSelection();
+                boardPanel.animateLastMove();
                 if (board.isGameOver() && !gameOverMessageShown) {
                     showGameOverDialog();
                 }
