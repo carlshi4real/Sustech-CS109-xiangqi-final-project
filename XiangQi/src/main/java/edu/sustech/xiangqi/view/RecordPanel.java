@@ -9,6 +9,8 @@ public class RecordPanel extends JPanel {
     private final Board board;
     private final JTextArea area = new JTextArea();
     private Runnable onBack;
+    public final JButton save = new JButton("保存当前棋局");
+    public final JButton load = new JButton("恢复历史棋局");
 
     public RecordPanel(Board board) {
         this.board = board;
@@ -23,6 +25,8 @@ public class RecordPanel extends JPanel {
         back.addActionListener(e -> { if (onBack != null) onBack.run(); });
         JPanel top = new JPanel();
         top.add(back);
+        top.add(save);
+        top.add(load);
         add(top, BorderLayout.NORTH);
     }
 

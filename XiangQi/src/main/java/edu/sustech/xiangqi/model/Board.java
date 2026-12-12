@@ -10,8 +10,7 @@ public class Board {
     // 定义棋盘大小
     public static final int ROWS = 10;
     public static final int COLS = 9;
-    private ArrayList<recordStep> records = new ArrayList<>();
-    public static ArrayList<ArrayList<recordStep>> recordsList = new ArrayList<>();
+    private final ArrayList<recordStep> records = new ArrayList<>();
     // 存储棋子位置
     private final Piece[][] pieces = new Piece[ROWS][COLS];
     private boolean redTurn = true;
@@ -65,8 +64,7 @@ public class Board {
                 pieces[row][col] = null;
             }
         }
-        recordsList.add(records);
-        records.clear();
+
 
         // 重新摆放 32 枚棋子
         initializePieces();
@@ -730,7 +728,7 @@ public class Board {
         String r = step.getRecord();
         return (r == null || r.isEmpty()) ? null : r;
     }
-    public int getRecordListSize(){
-        return recordsList.size();
+    public java.util.List<Move> recordedMoves() {
+        return records.stream().map(recordStep::getMove).toList();
     }
 }

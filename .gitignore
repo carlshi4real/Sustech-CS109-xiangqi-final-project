@@ -14,6 +14,8 @@ build/
 data/
 saves/
 accounts.json
+account/accounts.txt
+account/accounts*.tmp
 
 # Secrets and logs
 .env

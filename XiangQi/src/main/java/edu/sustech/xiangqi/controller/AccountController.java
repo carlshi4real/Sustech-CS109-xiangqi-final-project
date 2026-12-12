@@ -5,7 +5,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.*;
 import java.util.Base64;
 
-/** 本地账号管理：注册 / 登录，账号存到 account/accounts.txt（格式 用户名:Base64密码） */
+import java.security.*;
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
 public class AccountController {
 
     private static final String ACCOUNT_DIR =
@@ -30,7 +32,7 @@ public class AccountController {
     /** 注册：账号不重复、账号非空、密码非空则保存 */
     public static boolean register(String user, String password) {
         if (isBlank(user) || isBlank(password)) return false;
-        if (user.contains(":") || user.contains("\n")) return false;
+        if (user.contains(":") || user.contains("\n") || user.contains("\r")) return false;
         if (findLine(user) != -1) return false;          // 已存在
 
         String line = user + ":" + encode(password);
@@ -55,11 +57,29 @@ public class AccountController {
                     Files.readAllLines(Paths.get(ACCOUNT_FILE), StandardCharsets.UTF_8);
             String line = lines.get(idx);
             String savedPwd = line.substring(line.indexOf(':') + 1);
-            if (savedPwd.equals(encode(password))) {
-                currentUser = user;
-                return true;
+            if (isBlank(password)) return false;
+            if (savedPwd.startsWith("pbkdf2$")) {
+                String[] fields = savedPwd.split("[$]", -1);
+                if (fields.length != 3) return false;
+                byte[] salt = Base64.getDecoder().decode(fields[1]);
+                if (salt.length != 16 || !MessageDigest.isEqual(
+                        derive(password, salt), Base64.getDecoder().decode(fields[2]))) return false;
+            } else {
+                if (!MessageDigest.isEqual(Base64.getDecoder().decode(savedPwd),
+                        password.getBytes(StandardCharsets.UTF_8))) return false;
+                lines.set(idx, user + ":" + encode(password));
+                Path target = Paths.get(ACCOUNT_FILE);
+                Path temp = Files.createTempFile(target.getParent(), "accounts", ".tmp");
+                try {
+                    Files.write(temp, lines, StandardCharsets.UTF_8);
+                    Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } finally {
+                    Files.deleteIfExists(temp);
+                }
             }
-        } catch (IOException e) {
+            currentUser = user;
+            return true;
+        } catch (IOException | IllegalArgumentException e) {
             e.printStackTrace();
         }
         return false;
@@ -88,8 +108,22 @@ public class AccountController {
         return -1;
     }
 
-    private static String encode(String s) {
-        return Base64.getEncoder().encodeToString(s.getBytes(StandardCharsets.UTF_8));
+    private static String encode(String password) {
+        byte[] salt = new byte[16];
+        new SecureRandom().nextBytes(salt);
+        return "pbkdf2$" + Base64.getEncoder().encodeToString(salt) + "$"
+                + Base64.getEncoder().encodeToString(derive(password, salt));
+    }
+
+    private static byte[] derive(String password, byte[] salt) {
+        PBEKeySpec spec = new PBEKeySpec(password.toCharArray(), salt, 600000, 256);
+        try {
+            return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).getEncoded();
+        } catch (GeneralSecurityException error) {
+            throw new IllegalStateException(error);
+        } finally {
+            spec.clearPassword();
+        }
     }
 
     private static boolean isBlank(String s) {

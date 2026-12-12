@@ -4,7 +4,7 @@ import edu.sustech.xiangqi.model.Board;
 
 import javax.swing.*;
 import java.awt.Dimension;
-import java.util.ArrayList;
+
 
 public final class LogInFrame extends JFrame {
     private static final long serialVersionUID = 1L;
@@ -14,9 +14,11 @@ public final class LogInFrame extends JFrame {
     private final JTextField userField = new JTextField();
     private final JPasswordField passField = new JPasswordField();
 
+    private final JButton guestButton = new JButton("访客对局");
+    public JButton getGuestButton() { return guestButton; }
     private final Board board;
     private final LogInPanel loginPanel;
-    private final ArrayList<JButton> ButtonList = new ArrayList<>();
+
 
     public LogInFrame(Board board) {
         super("中国象棋");
@@ -24,13 +26,18 @@ public final class LogInFrame extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         loginPanel = new LogInPanel(board);
-        loginPanel.setPreferredSize(new Dimension(1000, 800));
-
-        // 棋谱按钮（按当前对局数占位，后续改成读文件）
-        for (int i = 0; i < board.getRecordListSize(); i++) {
-            ButtonList.add(new JButton("棋局" + (i + 1)));
-        }
-
+        loginPanel.setLayout(new java.awt.GridLayout(4, 2, 10, 12));
+        loginPanel.setBorder(BorderFactory.createEmptyBorder(24, 28, 24, 28));
+        loginPanel.setPreferredSize(new Dimension(420, 230));
+        loginPanel.add(new JLabel("账号"));
+        loginPanel.add(userField);
+        loginPanel.add(new JLabel("密码"));
+        loginPanel.add(passField);
+        loginPanel.add(logInButton);
+        loginPanel.add(registerButton);
+        loginPanel.add(new JLabel("本机保存棋谱"));
+        loginPanel.add(guestButton);
+        getRootPane().setDefaultButton(logInButton);
         setContentPane(loginPanel);
         pack();
         setResizable(false);
@@ -39,7 +46,7 @@ public final class LogInFrame extends JFrame {
 
     // ===== 供 controller 读取输入 / 挂监听 =====
     public String getUserText() { return userField.getText().trim(); }
-    public String getPassText() { return new String(passField.getPassword()).trim(); }
+    public String getPassText() { return new String(passField.getPassword()); }
 
     public JTextField getUserField() { return userField; }
     public JPasswordField getPassField() { return passField; }
@@ -48,9 +55,6 @@ public final class LogInFrame extends JFrame {
 
     public void clearPassword() { passField.setText(""); }
 
-    public void onLoginSuccess() {
-        // 登录成功后的跳转：切到棋谱列表 / 开对局，后续接
-    }
 
     public LogInPanel getLogInPanel() { return loginPanel; }
     public Board getBoard() { return board; }

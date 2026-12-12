@@ -1,0 +1,64 @@
+package edu.sustech.xiangqi.model;
+
+import java.io.IOException;
+import java.nio.file.*;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+
+public final class GameArchive {
+    private final Path directory;
+
+    public GameArchive(String user) {
+        String folder = user == null ? "guest" :
+                UUID.nameUUIDFromBytes(user.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
+        directory = Path.of("saves", folder);
+    }
+
+    public List<String> names() throws IOException {
+        if (Files.notExists(directory)) return List.of();
+        try (var files = Files.list(directory)) {
+            return files.map(path -> path.getFileName().toString())
+                    .filter(name -> name.matches("[0-9_-]+[.]xq"))
+                    .sorted(Comparator.reverseOrder()).toList();
+        }
+    }
+
+    public void save(Board board) throws IOException {
+        if (board.getSnapshotCount() <= 1) return;
+        Files.createDirectories(directory);
+        List<String> lines = new ArrayList<>();
+        lines.add("XQ1");
+        for (Move move : board.recordedMoves()) lines.add(move.toUci());
+        lines.add("END:" + board.getResult());
+        String stamp = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss-SSS"));
+        Path temp = Files.createTempFile(directory, "game", ".tmp");
+        try {
+            Files.write(temp, lines);
+            Files.move(temp, directory.resolve(stamp + ".xq"));
+        } finally {
+            Files.deleteIfExists(temp);
+        }
+    }
+
+    public ArrayList<GameSnapshot> read(String name) throws IOException {
+        if (!name.matches("[0-9_-]+[.]xq")) throw new IOException("无效文件名");
+        Path file = directory.resolve(name);
+        if (Files.size(file) > 1000000) throw new IOException("棋谱过大");
+        List<String> lines = Files.readAllLines(file);
+        if (lines.size() < 2 || !"XQ1".equals(lines.get(0))) throw new IOException("无效棋谱");
+        Board replay = new Board();
+        for (String move : lines.subList(1, lines.size() - 1)) {
+            if (!move.matches("[a-i][0-9][a-i][0-9]") ||
+                    !replay.tryMove('9' - move.charAt(1), move.charAt(0) - 'a',
+                            '9' - move.charAt(3), move.charAt(2) - 'a')) {
+                throw new IOException("棋谱含非法走法");
+            }
+        }
+        String end = lines.get(lines.size() - 1);
+        if (end.endsWith("对方认输")) replay.resign();
+        if (end.equals("END:双方同意和棋")) replay.agreeDraw();
+        if (!end.equals("END:" + replay.getResult())) throw new IOException("棋谱结局不符");
+        return replay.getHistorySnapshots();
+    }
+}

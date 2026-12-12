@@ -9,82 +9,102 @@ import edu.sustech.xiangqi.view.RecordPanel;
 import javax.swing.*;
 import java.awt.*;
 
-// 程序入口
+import edu.sustech.xiangqi.controller.AccountController;
+import edu.sustech.xiangqi.model.GameArchive;
+import edu.sustech.xiangqi.view.LogInFrame;
+import java.io.IOException;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+
 public class Main {
     public static void main(String[] args) {
-        SwingUtilities.invokeLater(new Runnable() {
-            @Override
-            public void run() {
-                if (ChessController.isChessPage()) {
-                    // ===== 1. board 只 new 一份，对局和棋谱共享 =====
-                    Board board = new Board();
-                    ChessFrame frame = new ChessFrame(board);
-                    ChessController controller =
-                            new ChessController(board, frame.getBoardPanel());
+        SwingUtilities.invokeLater(() -> {
+            Board board = new Board();
+            LogInFrame login = new LogInFrame(board);
+            new logInController(login, () -> {
+                login.dispose();
+                openGame(board);
+            });
+            login.setVisible(true);
+        });
+    }
 
-                    // ===== 2. 外层主容器用 CardLayout =====
-                    final CardLayout cardLayout = new CardLayout();
-                    final JPanel mainPanel = new JPanel(cardLayout);
-
-                    // ===== 3. 棋谱面板（共享 board）=====
-                    final RecordPanel recordPanel = new RecordPanel(board);
-
-                    // 对局视图：原来的 frame 内容 + 棋谱按钮
-                    JPanel gameView = new JPanel(new BorderLayout());
-                    gameView.add(frame.getContentPane(), BorderLayout.CENTER);
-
-                    mainPanel.add(gameView, "GAME");
-                    mainPanel.add(recordPanel, "RECORD");
-
-                    // ===== 4. 原有按钮逻辑 =====
-                    frame.getUndoButton().addActionListener(e -> {
-                        boolean success = controller.undoMove();
-                        if (!success) {
-                            JOptionPane.showMessageDialog(frame, "没有棋可悔");
-                        }
-                    });
-
-                    frame.getNewGameButton().addActionListener(e -> {
-                        controller.newGame();
-                    });
-
-                    frame.getAIButton().addActionListener(e -> {
-                        controller.clickAiButton();
-                        frame.getBoardPanel().repaint();
-                    });
-
-                    // 难度选择（合并自旧版本，避免丢失功能）
-                    frame.getAiDifficultyBox().addActionListener(e -> {
-                        controller.setAiDifficulty(
-                                frame.getAiDifficultyBox().getSelectedIndex());
-                    });
-
-                    frame.getBoardPanel().addMouseListener(controller);
-
-                    // ===== 5. 棋谱按钮：停对局 → 切界面 → 刷新 =====
-                    frame.getRecordButton().addActionListener(e -> {
-                        controller.stopAll();                 // 停 AI、清状态
-                        recordPanel.refresh();                // 刷新棋谱
-                        cardLayout.show(mainPanel, "RECORD"); // 切到棋谱
-                    });
-
-                    // 棋谱面板的"返回"按钮回调
-                    recordPanel.setOnBack(() -> {
-                        cardLayout.show(mainPanel, "GAME");
-                        frame.getBoardPanel().repaint();
-                    });
-
-                    // ===== 6. 用 mainPanel 作为最终内容 =====
-                    frame.setContentPane(mainPanel);
-                    frame.pack();
-                    frame.setLocationRelativeTo(null);
-                    frame.setVisible(true);
-                    cardLayout.show(mainPanel, "GAME");
+    private static void openGame(Board board) {
+        String user = AccountController.getCurrentUser();
+        GameArchive archive = new GameArchive(user);
+        ChessFrame frame = new ChessFrame(board);
+        frame.setTitle("中国象棋 · " + (user == null ? "访客" : user));
+        ChessController controller = new ChessController(board, frame.getBoardPanel());
+        CardLayout cards = new CardLayout();
+        JPanel pages = new JPanel(cards);
+        RecordPanel records = new RecordPanel(board);
+        pages.add(frame.getBoardPanel(), "GAME");
+        pages.add(records, "RECORD");
+        frame.setContentPane(pages);
+        frame.getBoardPanel().addMouseListener(controller);
+        frame.getUndoButton().addActionListener(event -> {
+            if (!controller.undoMove()) JOptionPane.showMessageDialog(frame, "没有棋可悔");
+        });
+        frame.getNewGameButton().addActionListener(event -> {
+            if (save(frame, archive, board)) controller.newGame();
+        });
+        frame.getAIButton().addActionListener(event -> controller.clickAiButton());
+        frame.getAiDifficultyBox().addActionListener(event ->
+                controller.setAiDifficulty(frame.getAiDifficultyBox().getSelectedIndex()));
+        frame.getRecordButton().addActionListener(event -> {
+            controller.stopAll();
+            records.refresh();
+            cards.show(pages, "RECORD");
+        });
+        Runnable back = () -> {
+            cards.show(pages, "GAME");
+            controller.playAiMove();
+        };
+        records.setOnBack(back);
+        records.save.addActionListener(event -> {
+            if (board.getSnapshotCount() <= 1) JOptionPane.showMessageDialog(frame, "暂无着法");
+            else if (save(frame, archive, board)) JOptionPane.showMessageDialog(frame, "棋局已保存");
+        });
+        records.load.addActionListener(event -> {
+            try {
+                String[] names = archive.names().toArray(String[]::new);
+                if (names.length == 0) {
+                    JOptionPane.showMessageDialog(frame, "暂无历史棋局");
+                    return;
                 }
-                if(logInController.isLogInPage()){
-
+                String name = (String) JOptionPane.showInputDialog(frame, "选择要恢复的棋局",
+                        "历史棋局", JOptionPane.PLAIN_MESSAGE, null, names, names[0]);
+                if (name == null) return;
+                var snapshots = archive.read(name);
+                if (!save(frame, archive, board)) return;
+                if (!controller.loadHistorySnapshots(snapshots)) throw new IOException("无效棋谱");
+                back.run();
+            } catch (IOException error) {
+                JOptionPane.showMessageDialog(frame, "恢复失败：" + error.getMessage());
+            }
+        });
+        frame.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
+        frame.addWindowListener(new WindowAdapter() {
+            @Override public void windowClosing(WindowEvent event) {
+                if (save(frame, archive, board) || JOptionPane.showConfirmDialog(frame,
+                        "保存失败，仍要退出吗？", "退出", JOptionPane.YES_NO_OPTION) == JOptionPane.YES_OPTION) {
+                    controller.stopAll();
+                    frame.dispose();
                 }
             }
         });
+        frame.pack();
+        frame.setLocationRelativeTo(null);
+        frame.setVisible(true);
+    }
+
+    private static boolean save(JFrame frame, GameArchive archive, Board board) {
+        try {
+            archive.save(board);
+            return true;
+        } catch (IOException error) {
+            JOptionPane.showMessageDialog(frame, "保存失败：" + error.getMessage());
+            return false;
+        }
     }
 }

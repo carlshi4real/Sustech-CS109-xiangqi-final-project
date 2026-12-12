@@ -31,7 +31,7 @@ public final class ChessFrame extends JFrame {
         AIButton.setBounds(200, 530, 80, 30);
         boardPanel.add(AIButton);
 
-        getRecordButton.setBounds(0,0,0,0);
+        getRecordButton.setBounds(620, 530, 100, 30);
         boardPanel.add(getRecordButton);
         aiDifficultyBox.setSelectedIndex(1);
         aiDifficultyBox.setBounds(450, 530, 120, 30);
