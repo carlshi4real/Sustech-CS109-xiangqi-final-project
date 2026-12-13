@@ -111,9 +111,14 @@ public final class BoardPanel extends JPanel {
         if (preview == null) drawHints(g);
         drawPieces(g);
         if (motion.isRunning()) drawMovingPiece(g);
-        effects.paint(g, screenX(4), (screenY(4) + screenY(5)) / 2);
         if (preview == null) drawAiStatue(g);
         g.dispose();
+    }
+
+    @Override
+    protected void paintChildren(Graphics graphics) {
+        super.paintChildren(graphics);
+        if (preview == null) effects.paint((Graphics2D) graphics, getWidth(), getHeight());
     }
 
     void showSnapshot(GameSnapshot snapshot) {

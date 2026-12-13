@@ -68,11 +68,16 @@ public final class ArchiveDialog extends JDialog {
         settings.setOpaque(false);
         JCheckBox visuals = new JCheckBox("吃子与将军特效", EffectManager.visuals);
         JCheckBox sound = new JCheckBox("对局音效", EffectManager.sound);
+        JCheckBox full = new JCheckBox("全屏爆发", EffectManager.full);
+        full.setEnabled(visuals.isSelected());
+        visuals.addItemListener(event -> full.setEnabled(visuals.isSelected()));
+        full.addActionListener(event -> EffectManager.setFull(full.isSelected()));
         java.awt.event.ActionListener update = event ->
                 EffectManager.configure(visuals.isSelected(), sound.isSelected());
         visuals.addActionListener(update);
         sound.addActionListener(update);
         settings.add(visuals);
+        settings.add(full);
         settings.add(sound);
         footer.add(settings, BorderLayout.NORTH);
         footer.add(actions, BorderLayout.SOUTH);

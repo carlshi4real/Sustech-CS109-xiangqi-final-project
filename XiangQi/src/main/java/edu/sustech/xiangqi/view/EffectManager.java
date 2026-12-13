@@ -8,6 +8,12 @@ import java.util.prefs.Preferences;
 final class EffectManager {
     private static final Preferences SETTINGS = Preferences.userNodeForPackage(EffectManager.class);
     static boolean visuals = SETTINGS.getBoolean("visuals", true);
+    static boolean full = SETTINGS.getBoolean("full", true);
+
+    static void setFull(boolean enabled) {
+        full = enabled;
+        SETTINGS.putBoolean("full", enabled);
+    }
     static volatile boolean sound = SETTINGS.getBoolean("sound", true);
 
     static void configure(boolean effects, boolean audio) {
@@ -31,7 +37,7 @@ final class EffectManager {
                 play(105);
             }
             panel.repaint();
-            if (!panel.isShowing() || elapsed >= (check ? delay() + 700 : 270)) {
+            if (!panel.isShowing() || elapsed >= (check ? delay() + 700 : 420)) {
                 ((Timer) event.getSource()).setDelay(60);
                 if (!panel.isShowing() || !check || !visuals) stop();
             }
@@ -69,7 +75,17 @@ final class EffectManager {
                 ? 95 + (int) (50 * Math.sin(elapsedMillis() * .006)) : 70;
     }
 
-    void paint(Graphics2D graphics, int middleX, int middleY) {
+    void paint(Graphics2D graphics, int width, int height) {
+        if (!visuals || !timer.isRunning()) return;
+        if (!full || !InkBurst.ready()) {
+            paintLocal(graphics, 244, 270);
+            return;
+        }
+        InkBurst.paint(graphics, width, height, centerX, centerY, capture, check,
+                elapsedMillis(), delay());
+    }
+
+    private void paintLocal(Graphics2D graphics, int middleX, int middleY) {
         if (!visuals || !timer.isRunning()) return;
         long elapsed = elapsedMillis();
         Graphics2D layer = (Graphics2D) graphics.create();
