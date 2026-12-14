@@ -45,6 +45,8 @@ public final class BoardPanel extends JPanel {
     private boolean checked;
     private static final long MOVE_DURATION = 150_000_000L;
     private long moveStarted;
+    private String playerName = "游客模式";   // 默认游客
+
     private final javax.swing.Timer motion = new javax.swing.Timer(16, event -> {
         if (System.nanoTime() - moveStarted >= MOVE_DURATION) {
             ((javax.swing.Timer) event.getSource()).stop();
@@ -157,6 +159,7 @@ public final class BoardPanel extends JPanel {
         int riverY = (screenY(4) + screenY(5)) / 2;
         drawCenteredText(g, "楚 河", screenX(2), riverY);
         drawCenteredText(g, "汉 界", screenX(6), riverY);
+        drawCenteredText(g, "玩家：" + playerName, 800,700);
 
     }
 
@@ -402,7 +405,10 @@ public final class BoardPanel extends JPanel {
         int baseline = y + (metrics.getAscent() - metrics.getDescent()) / 2;
         g.drawString(text, x - metrics.stringWidth(text) / 2, baseline);
     }
-
+    public void setPlayerName(String name) {
+        this.playerName = (name == null || name.isBlank()) ? "游客模式" : name;
+        repaint();
+    }
     private int screenX(int col) {
         return MARGIN + col * CELL_SIZE;
     }
