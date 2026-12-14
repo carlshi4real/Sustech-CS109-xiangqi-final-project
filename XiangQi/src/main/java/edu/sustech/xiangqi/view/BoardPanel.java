@@ -36,6 +36,7 @@ public final class BoardPanel extends JPanel {
 
     private final Board board;
     private GameSnapshot preview;
+    private GameSnapshot beforePreview;
     private int highlightedRow = -1;
     private int highlightedCol = -1;
     private final boolean[][] targets = new boolean[Board.ROWS][Board.COLS];
@@ -49,7 +50,7 @@ public final class BoardPanel extends JPanel {
     private final javax.swing.Timer motion = new javax.swing.Timer(16, event -> {
         if (System.nanoTime() - moveStarted >= MOVE_DURATION) {
             ((javax.swing.Timer) event.getSource()).stop();
-            finishMove();
+            if (preview == null) finishMove();
         }
         repaint();
     });
@@ -110,7 +111,7 @@ public final class BoardPanel extends JPanel {
         Graphics2D g = (Graphics2D) graphics.create();
         g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
         drawBoard(g);
-        if (preview == null) drawHints(g);
+        drawHints(g);
         drawPieces(g);
         if (motion.isRunning()) drawMovingPiece(g);
         if (preview == null) drawAiStatue(g);
@@ -123,8 +124,12 @@ public final class BoardPanel extends JPanel {
         if (preview == null) effects.paint((Graphics2D) graphics, getWidth(), getHeight());
     }
 
-    void showSnapshot(GameSnapshot snapshot) {
+    void showSnapshot(GameSnapshot snapshot, Move move, GameSnapshot before) {
+        motion.stop();
         preview = snapshot;
+        beforePreview = before;
+        lastMove = move;
+        animateLastMove();
         repaint();
     }
 
@@ -193,7 +198,7 @@ public final class BoardPanel extends JPanel {
     }
 
     public void animateLastMove() {
-        if (lastMove == null || preview != null) return;
+        if (lastMove == null) return;
         moveStarted = System.nanoTime();
         motion.restart();
         repaint();
@@ -206,7 +211,9 @@ public final class BoardPanel extends JPanel {
         int startY = screenY(lastMove.fromRow());
         int centerX = startX + (int) Math.round((screenX(lastMove.toCol()) - startX) * progress);
         int centerY = startY + (int) Math.round((screenY(lastMove.toRow()) - startY) * progress);
-        drawPiece(graphics, board.getPieceAt(lastMove.toRow(), lastMove.toCol()), centerX, centerY);
+        Piece moving = preview == null ? board.getPieceAt(lastMove.toRow(), lastMove.toCol())
+                : preview.getPieceAt(lastMove.toRow(), lastMove.toCol());
+        drawPiece(graphics, moving, centerX, centerY);
     }
 
     private void drawPieces(Graphics2D g) {
@@ -214,8 +221,9 @@ public final class BoardPanel extends JPanel {
             for (int col = 0; col < Board.COLS; col++) {
                 Piece piece = preview == null ? board.getPieceAt(row, col) : preview.getPieceAt(row, col);
                 if (motion.isRunning() && row == lastMove.toRow() && col == lastMove.toCol()) {
-                    piece = board.getSnapshot(board.getSnapshotCount() - 2).getPieceAt(row, col);
-                    if (piece != null && EffectManager.visuals) {
+                    GameSnapshot before = preview == null ? board.getSnapshot(board.getSnapshotCount() - 2) : beforePreview;
+                    piece = before.getPieceAt(row, col);
+                    if (preview == null && piece != null && EffectManager.visuals) {
                         double scale = Math.min(1, Math.max(0, (MOVE_DURATION - (System.nanoTime() - moveStarted)) / 85000000.0));
                         if (scale > 0) {
                             Graphics2D fading = (Graphics2D) g.create();

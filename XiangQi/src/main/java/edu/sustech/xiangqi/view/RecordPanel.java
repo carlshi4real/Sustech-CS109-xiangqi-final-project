@@ -91,7 +91,8 @@ public class RecordPanel extends JPanel {
     private void showStep(int index) {
         int total = source.getStep();
         GameSnapshot snapshot = source.getSnapshot(index == total ? source.getSnapshotCount() - 1 : index);
-        preview.showSnapshot(snapshot);
+        preview.showSnapshot(snapshot, index == 0 ? null : source.recordedMoves().get(index - 1),
+                index == 0 ? null : source.getSnapshot(index - 1));
         String status = snapshot.isGameOver() ? snapshot.getResult() :
                 (snapshot.isRedTurn() ? "红方行棋" : "黑方行棋");
         progress.setText("第 " + index + " / " + total + " 步　" + status);

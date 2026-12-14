@@ -19,7 +19,7 @@ import java.awt.event.WindowEvent;
 
 public class Main {
     private static boolean requireLogin(JFrame frame, String user) {
-        if (user == null) {   // 游客
+        if (user == null) {
             JOptionPane.showMessageDialog(frame, "游客模式无法保存棋谱，请先登录", "提示", JOptionPane.INFORMATION_MESSAGE);
             return false;
         }
@@ -43,6 +43,7 @@ public class Main {
         ChessFrame frame = new ChessFrame(board);
         frame.setTitle("中国象棋 · " + (user == null ? "访客" : user));
         ChessController controller = new ChessController(board, frame.getBoardPanel());
+        if (user == null) controller.setOnGameChanged(() -> save(frame, archive, board));
         CardLayout cards = new CardLayout();
         JPanel pages = new JPanel(cards);
         RecordPanel records = new RecordPanel(board);
@@ -56,6 +57,10 @@ public class Main {
         frame.getNewGameButton().addActionListener(event -> {
             if (!requireLogin(frame, user)) return;
             if (save(frame, archive, board)) controller.newGame();
+            if (save(frame, archive, board)) {
+                archive.finishGame();
+                controller.newGame();
+            }
         });
         frame.getAIButton().addActionListener(event -> controller.clickAiButton());
         frame.getAiDifficultyBox().addActionListener(event ->
@@ -72,7 +77,10 @@ public class Main {
         records.setOnBack(back);
         records.save.addActionListener(event -> {
             if (board.getSnapshotCount() <= 1) JOptionPane.showMessageDialog(frame, "暂无着法");
-            else if (save(frame, archive, board)) JOptionPane.showMessageDialog(frame, "棋局已保存");
+            else if (save(frame, archive, board)) {
+                archive.finishGame(); // 手动保存的版本不再随落子变化
+                JOptionPane.showMessageDialog(frame, "棋局已保存");
+            }
         });
         records.manage.addActionListener(event -> {
             ArchiveDialog dialog = new ArchiveDialog(frame, archive);
@@ -87,6 +95,7 @@ public class Main {
                 var snapshots = archive.read(name);
                 if (!save(frame, archive, board)) return;
                 if (!controller.loadHistorySnapshots(snapshots)) throw new IOException("无效棋谱");
+                archive.finishGame();
                 back.run();
             } catch (IOException error) {
                 JOptionPane.showMessageDialog(frame, "读取棋谱失败：" + error.getMessage());
