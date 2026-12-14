@@ -41,6 +41,17 @@ public final class BoardPanel extends JPanel {
     private int highlightedCol = -1;
     private final boolean[][] targets = new boolean[Board.ROWS][Board.COLS];
     private Move lastMove;
+    private Move hint;
+    private final javax.swing.JButton hintButton = new javax.swing.JButton("提示");
+
+    public javax.swing.JButton getHintButton() { return hintButton; }
+
+    public void showHint(Move move, boolean thinking) {
+        hint = move;
+        hintButton.setText(thinking ? "分析中…" : "提示");
+        hintButton.setEnabled(!thinking && !board.isGameOver() && (board.getIfAiOff() || board.isRedTurn()));
+        repaint();
+    }
     private final EffectManager effects = new EffectManager(this);
     private boolean checked;
     private long moveDuration = 150_000_000L;
@@ -113,6 +124,7 @@ public final class BoardPanel extends JPanel {
         drawBoard(g);
         drawHints(g);
         drawPieces(g);
+        if (hint != null) drawSuggestion(g);
         if (motion.isRunning()) drawMovingPiece(g);
         if (preview == null) drawAiStatue(g);
         g.dispose();
@@ -162,6 +174,29 @@ public final class BoardPanel extends JPanel {
 
     }
 
+
+    private void drawSuggestion(Graphics2D graphics) {
+        Graphics2D g = (Graphics2D) graphics.create();
+        int x = screenX(hint.fromCol()), y = screenY(hint.fromRow());
+        int dx = screenX(hint.toCol()) - x, dy = screenY(hint.toRow()) - y;
+        g.setColor(new Color(255, 224, 0, 90));
+        g.fillOval(x - 24, y - 24, 48, 48);
+        g.fillOval(x + dx - 24, y + dy - 24, 48, 48);
+        for (int stroke : new int[]{6, 3}) {
+            g.setColor(stroke == 6 ? new Color(142, 86, 0) : new Color(255, 231, 0));
+            g.setStroke(new BasicStroke(stroke, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.drawOval(x - 24, y - 24, 48, 48);
+            g.drawOval(x + dx - 24, y + dy - 24, 48, 48);
+        }
+        g.translate(x + dx, y + dy);
+        g.rotate(Math.atan2(dy, dx));
+        g.setColor(new Color(255, 226, 0));
+        g.fillPolygon(new int[]{-14, -29, -29}, new int[]{0, -9, 9}, 3);
+        g.setColor(new Color(142, 86, 0));
+        g.setStroke(new BasicStroke(2));
+        g.drawPolygon(new int[]{-14, -29, -29}, new int[]{0, -9, 9}, 3);
+        g.dispose();
+    }
 
     private void drawHints(Graphics2D graphics) {
         if (lastMove != null) {

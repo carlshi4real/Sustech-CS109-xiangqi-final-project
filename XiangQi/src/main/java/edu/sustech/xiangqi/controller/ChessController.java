@@ -39,12 +39,53 @@ public class ChessController extends MouseAdapter {
     private final SearchAi hardAi = new SearchAi();
     // 只有真正使用地狱模式时，才加载神经网络权重。
     private SearchAi hellAi;
+    private NeuralEvaluator neural;
+    private SwingWorker<Move, Void> hintTask;
     private Timer aiTimer;
     private SwingWorker<Move, Void> search;
 
     public ChessController(Board board, BoardPanel boardPanel) {
         this.board = board;
         this.boardPanel = boardPanel;
+        boardPanel.getHintButton().setToolTipText("地狱模式分析：黄色箭头指向建议落点");
+        boardPanel.getHintButton().addActionListener(event -> requestHint());
+        clearHint();
+    }
+
+    private void clearHint() {
+        SwingWorker<Move, Void> old = hintTask;
+        hintTask = null;
+        if (old != null) old.cancel(true);
+        boardPanel.showHint(null, false);
+    }
+
+    public void requestHint() {
+        if (hintTask != null || board.isGameOver() || (!board.getIfAiOff() && !board.isRedTurn())) return;
+        GameSnapshot expected = board.getSnapshot(board.getSnapshotCount() - 1);
+        Board position = board.copyForSearch();
+        boardPanel.showHint(null, true);
+        hintTask = new SwingWorker<>() {
+            @Override protected Move doInBackground() {
+                return neuralMove(position, true);
+            }
+
+            @Override protected void done() {
+                if (this != hintTask) return;
+                hintTask = null;
+                boardPanel.showHint(null, false);
+                if (board.getSnapshot(board.getSnapshotCount() - 1) != expected) return;
+                try {
+                    Move move = get();
+                    if (move != null) boardPanel.showHint(move, false);
+                    else JOptionPane.showMessageDialog(boardPanel, "当前没有合法走法");
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                } catch (ExecutionException ex) {
+                    JOptionPane.showMessageDialog(boardPanel, "提示失败：" + ex.getCause().getMessage());
+                }
+            }
+        };
+        hintTask.execute();
     }
 
     @Override
@@ -87,6 +128,7 @@ public class ChessController extends MouseAdapter {
 
         // 只调用一次 tryMove
         if (board.tryMove(selectedRow, selectedCol, row, col)) {
+            clearHint();
             clearSelection();
             boardPanel.animateLastMove();
             if (board.isGameOver() && !gameOverMessageShown) {
@@ -113,18 +155,18 @@ public class ChessController extends MouseAdapter {
         boardPanel.showSelection(-1, -1);
     }
     public void newGame(){
-        cancelPendingAiMove();
         board.newGame();
+        cancelPendingAiMove();
         gameOverMessageShown = false;
         clearSelection();
     }
     public boolean undoMove() {
         if (!board.undoMove()) return false;
-        cancelPendingAiMove();
         // AI 已应手时再撤回玩家的一步；等待 AI 时只撤一步。
         if (!board.getIfAiOff() && !board.isRedTurn()) {
             board.undoMove();
         }
+        cancelPendingAiMove();
         gameOverMessageShown = false;
         clearSelection();
         return true;
@@ -172,6 +214,7 @@ public class ChessController extends MouseAdapter {
     }
     // 保留一个待执行任务，避免反复点击时安排多次 AI 落子。
     private void cancelPendingAiMove() {
+        clearHint();
         if (search != null) {
             search.cancel(true);
             search = null;
@@ -236,6 +279,7 @@ public class ChessController extends MouseAdapter {
                     chosen.toRow(), chosen.toCol());
 
             if (success) {
+                clearHint();
                 clearSelection();
                 boardPanel.animateLastMove();
                 if (board.isGameOver() && !gameOverMessageShown) {
@@ -266,9 +310,15 @@ public class ChessController extends MouseAdapter {
         if (difficulty == HARD) {
             return hardAi.chooseMove(position);
         }
+        return neuralMove(position, false);
+    }
+
+    private synchronized Move neuralMove(Board position, boolean requireModel) {
         if (hellAi == null) {
-            hellAi = new SearchAi(3, new NeuralEvaluator());
+            neural = new NeuralEvaluator();
+            hellAi = new SearchAi(3, neural);
         }
+        if (requireModel && !neural.isModelLoaded()) throw new IllegalStateException("未能加载神经网络权重");
         return hellAi.chooseMove(position);
     }
 

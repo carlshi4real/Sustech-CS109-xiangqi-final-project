@@ -22,8 +22,10 @@ public final class ChessFrame extends JFrame {
         boardPanel = new BoardPanel(board);
         boardPanel.setLayout(null);// 关键：关闭布局管理器
 
-        undoButton.setBounds(80, 530, 80, 30);
+        undoButton.setBounds(20, 530, 80, 30);
         boardPanel.add(undoButton);
+        boardPanel.getHintButton().setBounds(105, 530, 95, 30);
+        boardPanel.add(boardPanel.getHintButton());
 
         newGameButton.setBounds(325, 530, 80, 30);
         boardPanel.add(newGameButton);
