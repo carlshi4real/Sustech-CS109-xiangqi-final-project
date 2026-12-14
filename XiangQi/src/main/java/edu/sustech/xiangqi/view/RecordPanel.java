@@ -11,6 +11,7 @@ public class RecordPanel extends JPanel {
     private final BoardPanel preview;
     private final JLabel title = new JLabel("", SwingConstants.CENTER);
     private final JLabel progress = new JLabel();
+    private final JLabel steps = new JLabel("", SwingConstants.CENTER);
     private final DefaultListModel<String> moves = new DefaultListModel<>();
     private final JList<String> list = new JList<>(moves);
     private final JButton previous = new JButton("上一步");
@@ -42,6 +43,9 @@ public class RecordPanel extends JPanel {
         JPanel left = new JPanel(new BorderLayout());
         left.setOpaque(false);
         left.add(preview, BorderLayout.NORTH);
+        steps.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 17));
+        steps.setForeground(new Color(117, 83, 51));
+        left.add(steps, BorderLayout.CENTER);
         add(left, BorderLayout.WEST);
         JPanel right = new JPanel(new BorderLayout(0, 10));
         right.setOpaque(false);
@@ -62,12 +66,12 @@ public class RecordPanel extends JPanel {
         controls.setOpaque(false);
         previous.addActionListener(event -> list.setSelectedIndex(list.getSelectedIndex() - 1));
         next.addActionListener(event -> list.setSelectedIndex(list.getSelectedIndex() + 1));
-        progress.setPreferredSize(new Dimension(300, 32));
+        progress.setPreferredSize(new Dimension(220, 32));
         progress.setHorizontalAlignment(SwingConstants.CENTER);
         controls.add(previous);
         controls.add(progress);
         controls.add(next);
-        add(controls, BorderLayout.SOUTH);
+        left.add(controls, BorderLayout.SOUTH);
     }
 
     public void setOnBack(Runnable action) { onBack = action; }
@@ -78,7 +82,8 @@ public class RecordPanel extends JPanel {
 
     public void showGame(Board game, String name) {
         source = game;
-        title.setText("棋谱回放 · " + name + "（共 " + game.getStep() + " 步）");
+        title.setText("棋谱回放 · " + name);
+        title.setToolTipText(name);
         save.setEnabled(game == board);
         moves.clear();
         moves.addElement("开局");
@@ -95,7 +100,8 @@ public class RecordPanel extends JPanel {
                 index == 0 ? null : source.getSnapshot(index - 1));
         String status = snapshot.isGameOver() ? snapshot.getResult() :
                 (snapshot.isRedTurn() ? "红方行棋" : "黑方行棋");
-        progress.setText("第 " + index + " / " + total + " 步　" + status);
+        steps.setText("第 " + index + " 步　·　共 " + total + " 步　·　剩余 " + (total - index) + " 步");
+        progress.setText(status);
         previous.setEnabled(index > 0);
         next.setEnabled(index < total);
         list.ensureIndexIsVisible(index);
