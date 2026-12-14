@@ -46,7 +46,6 @@ public class Main {
         });
 
     }
-
     static void openGame(Board board) {
         String user = AccountController.getCurrentUser();
         GameArchive archive = new GameArchive(user);
@@ -105,6 +104,11 @@ public class Main {
             cards.show(pages, "GAME");
             controller.playAiMove();
         };
+        frame.getReturnLoginButton().addActionListener(event -> {
+            controller.stopAll();
+            frame.dispose();
+            showLogin();
+        });
         records.setOnBack(back);
         records.save.addActionListener(event -> {
             if (!requireLogin(frame, user)) return;
@@ -146,6 +150,18 @@ public class Main {
         frame.pack();
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
+
+        if (user == null) {
+            // 游客：删掉退出登录，改用返回登录
+            frame.getLogoutButton().setVisible(false);
+            frame.getBoardPanel().remove(frame.getLogoutButton());
+            frame.getReturnLoginButton().setVisible(true);
+        } else {
+            // 已登录：保留退出登录，隐藏返回登录
+            frame.getLogoutButton().setVisible(true);
+            frame.getReturnLoginButton().setVisible(false);
+        }
+
     }
     private static void logoutToLogin(ChessFrame frame, ChessController controller) {
         int ok = JOptionPane.showConfirmDialog(frame,
