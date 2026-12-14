@@ -18,6 +18,13 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 
 public class Main {
+    private static boolean requireLogin(JFrame frame, String user) {
+        if (user == null) {   // 游客
+            JOptionPane.showMessageDialog(frame, "游客模式无法保存棋谱，请先登录", "提示", JOptionPane.INFORMATION_MESSAGE);
+            return false;
+        }
+        return true;
+    }
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             Board board = new Board();
@@ -47,6 +54,7 @@ public class Main {
             if (!controller.undoMove()) JOptionPane.showMessageDialog(frame, "没有棋可悔");
         });
         frame.getNewGameButton().addActionListener(event -> {
+            if (!requireLogin(frame, user)) return;
             if (save(frame, archive, board)) controller.newGame();
         });
         frame.getAIButton().addActionListener(event -> controller.clickAiButton());
@@ -94,6 +102,10 @@ public class Main {
                 }
             }
         });
+        frame.setTitle("中国象棋 · " + (user == null ? "访客" : user));
+
+        frame.getBoardPanel().setPlayerName(user);
+
         frame.pack();
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
