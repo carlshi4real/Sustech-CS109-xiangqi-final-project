@@ -42,12 +42,25 @@ public final class BoardPanel extends JPanel {
     private final boolean[][] targets = new boolean[Board.ROWS][Board.COLS];
     private Move lastMove;
     private Move hint;
+    private long hintStart;
+    private final javax.swing.Timer hintMotion = new javax.swing.Timer(24, event -> {
+        if (hint == null || !isShowing()) {
+            ((javax.swing.Timer) event.getSource()).stop();
+            return;
+        }
+        repaint(screenX(hint.toCol()) - 32, screenY(hint.toRow()) - 84, 64, 116);
+    });
     private final javax.swing.JButton hintButton = new javax.swing.JButton("提示");
 
     public javax.swing.JButton getHintButton() { return hintButton; }
 
     public void showHint(Move move, boolean thinking) {
         hint = move;
+        hintMotion.stop();
+        if (move != null) {
+            hintStart = System.nanoTime();
+            hintMotion.start();
+        }
         hintButton.setText(thinking ? "分析中…" : "提示");
         hintButton.setEnabled(!thinking && !board.isGameOver() && (board.getIfAiOff() || board.isRedTurn()));
         repaint();
@@ -178,23 +191,40 @@ public final class BoardPanel extends JPanel {
     private void drawSuggestion(Graphics2D graphics) {
         Graphics2D g = (Graphics2D) graphics.create();
         int x = screenX(hint.fromCol()), y = screenY(hint.fromRow());
-        int dx = screenX(hint.toCol()) - x, dy = screenY(hint.toRow()) - y;
-        g.setColor(new Color(255, 224, 0, 90));
-        g.fillOval(x - 24, y - 24, 48, 48);
-        g.fillOval(x + dx - 24, y + dy - 24, 48, 48);
-        for (int stroke : new int[]{6, 3}) {
-            g.setColor(stroke == 6 ? new Color(142, 86, 0) : new Color(255, 231, 0));
-            g.setStroke(new BasicStroke(stroke, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-            g.drawOval(x - 24, y - 24, 48, 48);
-            g.drawOval(x + dx - 24, y + dy - 24, 48, 48);
+        // 起点保留细金圈，落点用浮动箭头区分，不覆盖棋子文字。
+        g.setColor(new Color(185, 109, 0, 175));
+        g.setStroke(new BasicStroke(5));
+        g.drawOval(x - 24, y - 24, 48, 48);
+        g.setColor(new Color(255, 229, 75));
+        g.setStroke(new BasicStroke(3));
+        g.drawOval(x - 24, y - 24, 48, 48);
+
+        int tx = screenX(hint.toCol()), ty = screenY(hint.toRow());
+        boolean occupied = board.getPieceAt(hint.toRow(), hint.toCol()) != null;
+        int radius = occupied ? 24 : 9;
+        g.setColor(new Color(255, 200, 0, 185));
+        g.drawOval(tx - radius, ty - radius, 2 * radius, 2 * radius);
+
+        double wave = (1 - Math.cos((System.nanoTime() - hintStart) * 2 * Math.PI / 1_150_000_000.0)) / 2;
+        boolean compact = hint.toRow() == 0 || board.getPieceAt(hint.toRow() - 1, hint.toCol()) != null;
+        double tip = compact ? ty - (occupied ? 12 : 7) - 5 * wave : ty - radius - 3 - 7 * wave;
+        g.translate(tx, tip);
+        if (compact) g.scale(.88, hint.toRow() == 0 ? .48 : .59);
+        java.awt.Polygon arrow = new java.awt.Polygon(
+                new int[]{-4, 4, 4, 11, 0, -11, -4},
+                new int[]{-34, -34, -12, -12, 0, -12, -12}, 7);
+        // 半透明外缘逐层收紧，让中心保持清晰。
+        for (int width = 24; width >= 2; width -= 2) {
+            g.setStroke(new BasicStroke(width, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            g.setColor(new Color(255, 231, 124, (26 - width) * 2));
+            g.draw(arrow);
         }
-        g.translate(x + dx, y + dy);
-        g.rotate(Math.atan2(dy, dx));
-        g.setColor(new Color(255, 226, 0));
-        g.fillPolygon(new int[]{-14, -29, -29}, new int[]{0, -9, 9}, 3);
-        g.setColor(new Color(142, 86, 0));
-        g.setStroke(new BasicStroke(2));
-        g.drawPolygon(new int[]{-14, -29, -29}, new int[]{0, -9, 9}, 3);
+        g.setStroke(new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(new Color(168, 106, 20, 165));
+        g.draw(arrow);
+        g.setPaint(new java.awt.GradientPaint(0, -34, new Color(255, 252, 212, 225),
+                0, 0, new Color(255, 208, 76, 240)));
+        g.fill(arrow);
         g.dispose();
     }
 
