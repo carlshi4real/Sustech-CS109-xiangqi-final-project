@@ -78,7 +78,7 @@ public class RecordPanel extends JPanel {
 
     public void showGame(Board game, String name) {
         source = game;
-        title.setText("棋谱回放 · " + name);
+        title.setText("棋谱回放 · " + name + "（共 " + game.getStep() + " 步）");
         save.setEnabled(game == board);
         moves.clear();
         moves.addElement("开局");

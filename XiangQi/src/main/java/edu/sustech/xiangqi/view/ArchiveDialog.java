@@ -15,7 +15,10 @@ public final class ArchiveDialog extends JDialog {
     private final GameArchive archive;
     private final JTextField search = new JTextField(20);
     private final JLabel count = new JLabel();
-    private final DefaultTableModel rows = new DefaultTableModel(new String[]{"棋谱名称", "保存时间"}, 0) {
+    private final DefaultTableModel rows = new DefaultTableModel(new String[]{"棋谱名称", "保存时间", "总步数"}, 0) {
+        @Override public Class<?> getColumnClass(int column) {
+            return column == 2 ? Integer.class : String.class;
+        }
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
     private final JTable table = new JTable(rows);
@@ -42,6 +45,7 @@ public final class ArchiveDialog extends JDialog {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         table.setAutoCreateRowSorter(true);
         table.getTableHeader().setReorderingAllowed(false);
+        table.getColumnModel().getColumn(2).setMaxWidth(85);
         table.getRowSorter().toggleSortOrder(1);
         table.getRowSorter().toggleSortOrder(1);
         table.setSelectionBackground(new Color(239, 218, 179));
@@ -113,7 +117,7 @@ public final class ArchiveDialog extends JDialog {
         try {
             for (String name : archive.names()) {
                 rows.addRow(new Object[]{name.substring(0, name.length() - 3),
-                        format.format(new Date(archive.savedAt(name)))});
+                        format.format(new Date(archive.savedAt(name))), archive.moveCount(name)});
             }
         } catch (IOException error) {
             JOptionPane.showMessageDialog(getOwner(), error.getMessage());

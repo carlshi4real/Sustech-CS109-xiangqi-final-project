@@ -9,11 +9,6 @@ import java.util.*;
 public final class GameArchive {
     private final Path directory;
     private final boolean guest;
-    private Path activeSave;
-
-    public void finishGame() {
-        activeSave = null;
-    }
 
     public GameArchive(String user) {
         guest = user == null;
@@ -48,7 +43,6 @@ public final class GameArchive {
         if (!name.equals(target)) {
             try {
                 Files.move(source, directory.resolve(target));
-                if (source.equals(activeSave)) finishGame();
             } catch (FileAlreadyExistsException error) {
                 throw new IOException("已有同名棋谱，请换一个名称");
             }
@@ -61,7 +55,20 @@ public final class GameArchive {
         Path trash = directory.resolve(".trash");
         Files.createDirectories(trash);
         Files.move(source, trash.resolve(UUID.randomUUID() + "-" + name));
-        if (source.equals(activeSave)) finishGame();
+    }
+
+    public Integer moveCount(String name) {
+        try {
+            Path file = existing(name);
+            if (Files.size(file) > 1000000) return null;
+            // XQ1 首行和 END 结局行不计入着法。
+            List<String> lines = Files.readAllLines(file);
+            if (lines.size() < 2 || !"XQ1".equals(lines.get(0))
+                    || !lines.get(lines.size() - 1).startsWith("END:")) return null;
+            return lines.size() - 2;
+        } catch (IOException error) {
+            return null;
+        }
     }
 
     public long savedAt(String name) throws IOException {
@@ -69,10 +76,7 @@ public final class GameArchive {
     }
 
     public void save(Board board) throws IOException {
-        if (board.getSnapshotCount() <= 1) {
-            if (activeSave != null) remove(activeSave.getFileName().toString());
-            return;
-        }
+        if (guest || board.getSnapshotCount() <= 1) return;
         Files.createDirectories(directory);
         List<String> lines = new ArrayList<>();
         lines.add("XQ1");
@@ -82,18 +86,9 @@ public final class GameArchive {
         Path temp = Files.createTempFile(directory, "game", ".tmp");
         try {
             Files.write(temp, lines);
-            if (activeSave == null) {
-                Path target = directory.resolve(stamp + ".xq");
-                for (int i = 1; Files.exists(target); i++) target = directory.resolve(stamp + "-" + i + ".xq");
-                Files.move(temp, target);
-                if (guest) activeSave = target;
-            } else {
-                try {
-                    Files.move(temp, activeSave, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-                } catch (AtomicMoveNotSupportedException e) {
-                    Files.move(temp, activeSave, StandardCopyOption.REPLACE_EXISTING);
-                }
-            }
+            Path target = directory.resolve(stamp + ".xq");
+            for (int i = 1; Files.exists(target); i++) target = directory.resolve(stamp + "-" + i + ".xq");
+            Files.move(temp, target);
         } finally {
             Files.deleteIfExists(temp);
         }
