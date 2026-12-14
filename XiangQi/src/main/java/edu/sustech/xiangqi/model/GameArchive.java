@@ -8,8 +8,15 @@ import java.util.*;
 
 public final class GameArchive {
     private final Path directory;
+    private final boolean guest;
+    private Path activeSave;
+
+    public void finishGame() {
+        activeSave = null;
+    }
 
     public GameArchive(String user) {
+        guest = user == null;
         String folder = user == null ? "guest" :
                 UUID.nameUUIDFromBytes(user.getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString();
         directory = Path.of("saves", folder);
@@ -41,6 +48,7 @@ public final class GameArchive {
         if (!name.equals(target)) {
             try {
                 Files.move(source, directory.resolve(target));
+                if (source.equals(activeSave)) finishGame();
             } catch (FileAlreadyExistsException error) {
                 throw new IOException("已有同名棋谱，请换一个名称");
             }
@@ -53,6 +61,7 @@ public final class GameArchive {
         Path trash = directory.resolve(".trash");
         Files.createDirectories(trash);
         Files.move(source, trash.resolve(UUID.randomUUID() + "-" + name));
+        if (source.equals(activeSave)) finishGame();
     }
 
     public long savedAt(String name) throws IOException {
@@ -60,7 +69,10 @@ public final class GameArchive {
     }
 
     public void save(Board board) throws IOException {
-        if (board.getSnapshotCount() <= 1) return;
+        if (board.getSnapshotCount() <= 1) {
+            if (activeSave != null) remove(activeSave.getFileName().toString());
+            return;
+        }
         Files.createDirectories(directory);
         List<String> lines = new ArrayList<>();
         lines.add("XQ1");
@@ -70,7 +82,18 @@ public final class GameArchive {
         Path temp = Files.createTempFile(directory, "game", ".tmp");
         try {
             Files.write(temp, lines);
-            Files.move(temp, directory.resolve(stamp + ".xq"));
+            if (activeSave == null) {
+                Path target = directory.resolve(stamp + ".xq");
+                for (int i = 1; Files.exists(target); i++) target = directory.resolve(stamp + "-" + i + ".xq");
+                Files.move(temp, target);
+                if (guest) activeSave = target;
+            } else {
+                try {
+                    Files.move(temp, activeSave, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (AtomicMoveNotSupportedException e) {
+                    Files.move(temp, activeSave, StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
         } finally {
             Files.deleteIfExists(temp);
         }
