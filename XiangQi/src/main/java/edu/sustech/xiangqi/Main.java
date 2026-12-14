@@ -25,6 +25,15 @@ public class Main {
         }
         return true;
     }
+    private static void showLogin() {
+        Board board = new Board();
+        LogInFrame login = new LogInFrame(board);
+        new logInController(login, () -> {
+            login.dispose();
+            openGame(board);
+        });
+        login.setVisible(true);
+    }
     public static void main(String[] args) {
         SwingUtilities.invokeLater(() -> {
             Board board = new Board();
@@ -35,9 +44,10 @@ public class Main {
             });
             login.setVisible(true);
         });
+
     }
 
-    private static void openGame(Board board) {
+    static void openGame(Board board) {
         String user = AccountController.getCurrentUser();
         GameArchive archive = new GameArchive(user);
         ChessFrame frame = new ChessFrame(board);
@@ -82,6 +92,8 @@ public class Main {
                 JOptionPane.showMessageDialog(frame, "棋局已保存");
             }
         });
+        frame.getLogoutButton().addActionListener(event -> logoutToLogin(frame, controller));
+
         records.manage.addActionListener(event -> {
             ArchiveDialog dialog = new ArchiveDialog(frame, archive);
             dialog.setVisible(true);
@@ -118,6 +130,17 @@ public class Main {
         frame.pack();
         frame.setLocationRelativeTo(null);
         frame.setVisible(true);
+    }
+    private static void logoutToLogin(ChessFrame frame, ChessController controller) {
+        int ok = JOptionPane.showConfirmDialog(frame,
+                "确定退出登录吗？未保存的棋局会丢失。", "退出登录",
+                JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
+        if (ok != JOptionPane.YES_OPTION) return;
+
+        controller.stopAll();          // 停掉 AI/计时等后台线程，避免窗口关了还在跑
+        AccountController.logout();    // ✅ 清空当前用户
+        frame.dispose();               // 关掉游戏窗口
+        showLogin();                   // 回到登录界面
     }
 
     private static boolean save(JFrame frame, GameArchive archive, Board board) {
