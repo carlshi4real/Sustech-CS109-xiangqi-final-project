@@ -3,7 +3,6 @@ package edu.sustech.xiangqi.view;
 import edu.sustech.xiangqi.model.Board;
 
 import javax.swing.*;
-import java.awt.Dimension;
 
 
 public final class LogInFrame extends JFrame {
@@ -26,17 +25,7 @@ public final class LogInFrame extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
         loginPanel = new LogInPanel(board);
-        loginPanel.setLayout(new java.awt.GridLayout(4, 2, 10, 12));
-        loginPanel.setBorder(BorderFactory.createEmptyBorder(24, 28, 24, 28));
-        loginPanel.setPreferredSize(new Dimension(420, 230));
-        loginPanel.add(new JLabel("账号"));
-        loginPanel.add(userField);
-        loginPanel.add(new JLabel("密码"));
-        loginPanel.add(passField);
-        loginPanel.add(logInButton);
-        loginPanel.add(registerButton);
-        loginPanel.add(new JLabel("本机保存棋谱"));
-        loginPanel.add(guestButton);
+        loginPanel.buildForm(userField, passField, logInButton, registerButton, guestButton);
         getRootPane().setDefaultButton(logInButton);
         setContentPane(loginPanel);
         pack();

@@ -4,6 +4,7 @@ import edu.sustech.xiangqi.controller.ChessController;
 import edu.sustech.xiangqi.controller.logInController;
 import edu.sustech.xiangqi.model.Board;
 import edu.sustech.xiangqi.view.ChessFrame;
+import edu.sustech.xiangqi.view.BackgroundMusic;
 import edu.sustech.xiangqi.view.RecordPanel;
 import edu.sustech.xiangqi.view.ArchiveDialog;
 
@@ -36,6 +37,7 @@ public class Main {
     }
     public static void main(String[] args) {
         SwingUtilities.invokeLater(Main::showLogin);
+        BackgroundMusic.start();
     }
 
     static void openGame(Board board) {

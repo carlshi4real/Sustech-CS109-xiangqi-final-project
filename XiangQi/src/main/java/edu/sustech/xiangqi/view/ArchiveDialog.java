@@ -83,6 +83,9 @@ public final class ArchiveDialog extends JDialog {
         settings.add(visuals);
         settings.add(full);
         settings.add(sound);
+        JCheckBox music = new JCheckBox("背景音乐", BackgroundMusic.enabled());
+        music.addActionListener(event -> BackgroundMusic.setEnabled(music.isSelected()));
+        settings.add(music);
         footer.add(settings, BorderLayout.NORTH);
         footer.add(actions, BorderLayout.SOUTH);
         panel.add(footer, BorderLayout.SOUTH);
