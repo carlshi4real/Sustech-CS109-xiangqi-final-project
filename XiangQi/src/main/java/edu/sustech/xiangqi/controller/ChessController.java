@@ -38,12 +38,6 @@ public class ChessController extends MouseAdapter {
     // 只有真正使用地狱模式时，才加载神经网络权重。
     private SearchAi hellAi;
     private Timer aiTimer;
-    private Runnable onGameChanged = () -> {};
-
-    public void setOnGameChanged(Runnable listener) {
-        onGameChanged = listener;
-    }
-
 
     public ChessController(Board board, BoardPanel boardPanel) {
         this.board = board;
@@ -93,7 +87,6 @@ public class ChessController extends MouseAdapter {
 
         // 只调用一次 tryMove
         if (board.tryMove(selectedRow, selectedCol, row, col)) {
-            onGameChanged.run();
             clearSelection();
             boardPanel.animateLastMove();
             if (board.isGameOver() && !gameOverMessageShown) {
@@ -127,7 +120,6 @@ public class ChessController extends MouseAdapter {
     }
     public boolean undoMove() {
         boolean success = board.undoMove();
-        if (success) onGameChanged.run();
         //先调用Board的悔棋，再返回bool
 
         if (success) {
@@ -140,7 +132,6 @@ public class ChessController extends MouseAdapter {
     }
     public boolean resign() {
         boolean success = board.resign();
-        if (success) onGameChanged.run();
 
         if (success) {
             cancelPendingAiMove();
@@ -153,7 +144,6 @@ public class ChessController extends MouseAdapter {
     }
     public boolean agreeDraw() {
         boolean success = board.agreeDraw();
-        if (success) onGameChanged.run();
 
         if (success) {
             cancelPendingAiMove();
@@ -219,7 +209,6 @@ public class ChessController extends MouseAdapter {
                     chosen.toRow(), chosen.toCol());
 
             if (success) {
-                onGameChanged.run();
                 clearSelection();
                 boardPanel.animateLastMove();
                 if (board.isGameOver() && !gameOverMessageShown) {
