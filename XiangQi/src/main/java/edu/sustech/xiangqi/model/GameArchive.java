@@ -9,6 +9,18 @@ import java.util.*;
 public final class GameArchive {
     private final Path directory;
     private final boolean guest;
+    // 悔棋会回到原快照，同一步数的不同走法则是不同快照。
+    private final Map<GameSnapshot, String> saved = new WeakHashMap<>();
+
+    public void markSaved(Board board, String name) {
+        saved.put(board.getSnapshot(board.getSnapshotCount() - 1), name);
+    }
+
+    public boolean needsSave(Board board) {
+        if (guest || board.getSnapshotCount() <= 1) return false;
+        String name = saved.get(board.getSnapshot(board.getSnapshotCount() - 1));
+        return name == null || !Files.isRegularFile(directory.resolve(name), LinkOption.NOFOLLOW_LINKS);
+    }
 
     public GameArchive(String user) {
         guest = user == null;
@@ -43,6 +55,7 @@ public final class GameArchive {
         if (!name.equals(target)) {
             try {
                 Files.move(source, directory.resolve(target));
+                saved.replaceAll((snapshot, file) -> file.equals(name) ? target : file);
             } catch (FileAlreadyExistsException error) {
                 throw new IOException("已有同名棋谱，请换一个名称");
             }
@@ -55,6 +68,7 @@ public final class GameArchive {
         Path trash = directory.resolve(".trash");
         Files.createDirectories(trash);
         Files.move(source, trash.resolve(UUID.randomUUID() + "-" + name));
+        saved.values().removeIf(name::equals);
     }
 
     public Integer moveCount(String name) {
@@ -76,7 +90,7 @@ public final class GameArchive {
     }
 
     public void save(Board board) throws IOException {
-        if (guest || board.getSnapshotCount() <= 1) return;
+        if (!needsSave(board)) return;
         Files.createDirectories(directory);
         List<String> lines = new ArrayList<>();
         lines.add("XQ1");
@@ -89,6 +103,7 @@ public final class GameArchive {
             Path target = directory.resolve(stamp + ".xq");
             for (int i = 1; Files.exists(target); i++) target = directory.resolve(stamp + "-" + i + ".xq");
             Files.move(temp, target);
+            markSaved(board, target.getFileName().toString());
         } finally {
             Files.deleteIfExists(temp);
         }

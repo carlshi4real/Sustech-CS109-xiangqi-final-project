@@ -118,29 +118,18 @@ public class ChessController extends MouseAdapter {
         gameOverMessageShown = false;
         clearSelection();
     }
-    public boolean undoMoveInAi(){
-        boolean success = board.undoMove();
-        success = board.undoMove();
-        //先调用Board的悔棋，再返回bool
-        if (success) {
-            cancelPendingAiMove();
-            gameOverMessageShown = false;
-            clearSelection();
-        }
-        return success;
-    }
     public boolean undoMove() {
-        boolean success = board.undoMove();
-        //先调用Board的悔棋，再返回bool
-
-        if (success) {
-            cancelPendingAiMove();
-            gameOverMessageShown = false;
-            clearSelection();
+        if (!board.undoMove()) return false;
+        cancelPendingAiMove();
+        // AI 已应手时再撤回玩家的一步；等待 AI 时只撤一步。
+        if (!board.getIfAiOff() && !board.isRedTurn()) {
+            board.undoMove();
         }
-
-        return success;
+        gameOverMessageShown = false;
+        clearSelection();
+        return true;
     }
+
     public boolean resign() {
         boolean success = board.resign();
 

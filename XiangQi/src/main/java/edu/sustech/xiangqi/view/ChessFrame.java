@@ -14,7 +14,6 @@ public final class ChessFrame extends JFrame {
     private final JButton getRecordButton = new JButton("棋谱");
     private final JButton logoutButton = new JButton("退出登录");
     private final JComboBox<String> aiDifficultyBox = new JComboBox<>(new String[]{"简单", "困难", "地狱"});
-    private final JButton returnLoginButton = new JButton("返回登录");
 
 
     public ChessFrame(Board board) {
@@ -35,11 +34,9 @@ public final class ChessFrame extends JFrame {
         getRecordButton.setBounds(620, 530, 100, 30);
         boardPanel.add(getRecordButton);
 
-        logoutButton.setBounds(760, 530, 100, 30);
+        logoutButton.setBounds(760, 530, 150, 30);
         boardPanel.add(logoutButton);
 
-        returnLoginButton.setBounds(760, 530, 150, 30);
-        boardPanel.add(returnLoginButton);
 
         aiDifficultyBox.setSelectedIndex(1);
         aiDifficultyBox.setBounds(450, 530, 120, 30);
@@ -72,7 +69,6 @@ public final class ChessFrame extends JFrame {
     public JButton getAIButton(){return AIButton;}
     public JButton getRecordButton(){return getRecordButton;}
 
-    public JButton getReturnLoginButton() { return returnLoginButton; }
 
     public JComboBox<String> getAiDifficultyBox() {
         return aiDifficultyBox;
