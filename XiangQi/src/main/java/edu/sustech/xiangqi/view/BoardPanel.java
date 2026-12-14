@@ -43,12 +43,12 @@ public final class BoardPanel extends JPanel {
     private Move lastMove;
     private final EffectManager effects = new EffectManager(this);
     private boolean checked;
-    private static final long MOVE_DURATION = 150_000_000L;
+    private long moveDuration = 150_000_000L;
     private long moveStarted;
     private final JLabel playerLabel = new JLabel("玩家：游客模式", SwingConstants.CENTER);
 
     private final javax.swing.Timer motion = new javax.swing.Timer(16, event -> {
-        if (System.nanoTime() - moveStarted >= MOVE_DURATION) {
+        if (System.nanoTime() - moveStarted >= moveDuration) {
             ((javax.swing.Timer) event.getSource()).stop();
             if (preview == null) finishMove();
         }
@@ -190,21 +190,27 @@ public final class BoardPanel extends JPanel {
         }
     }
 
+    public boolean isMovePlaying() {
+        return motion.isRunning() || effects.isPlaying();
+    }
+
     private void finishMove() {
         Piece captured = board.getSnapshot(board.getSnapshotCount() - 2)
                 .getPieceAt(lastMove.toRow(), lastMove.toCol());
-        effects.land(screenX(lastMove.toCol()), screenY(lastMove.toRow()), captured != null, checked);
+        effects.land(captured != null, checked);
     }
 
     public void animateLastMove() {
         if (lastMove == null) return;
+        double distance = Math.hypot(lastMove.toRow() - lastMove.fromRow(), lastMove.toCol() - lastMove.fromCol());
+        moveDuration = (long) (Math.min(205, 106 + 14 * distance) * 1_000_000);
         moveStarted = System.nanoTime();
         motion.restart();
         repaint();
     }
 
     private void drawMovingPiece(Graphics2D graphics) {
-        double fraction = Math.min(1.0, (System.nanoTime() - moveStarted) / (double) MOVE_DURATION);
+        double fraction = Math.min(1.0, (System.nanoTime() - moveStarted) / (double) moveDuration);
         double progress = fraction * fraction * (3 - 2 * fraction);
         int startX = screenX(lastMove.fromCol());
         int startY = screenY(lastMove.fromRow());
@@ -223,7 +229,7 @@ public final class BoardPanel extends JPanel {
                     GameSnapshot before = preview == null ? board.getSnapshot(board.getSnapshotCount() - 2) : beforePreview;
                     piece = before.getPieceAt(row, col);
                     if (preview == null && piece != null && EffectManager.visuals) {
-                        double scale = Math.min(1, Math.max(0, (MOVE_DURATION - (System.nanoTime() - moveStarted)) / 85000000.0));
+                        double scale = Math.min(1, Math.max(0, (moveDuration - (System.nanoTime() - moveStarted)) / 85000000.0));
                         if (scale > 0) {
                             Graphics2D fading = (Graphics2D) g.create();
                             fading.translate(screenX(col), screenY(row));

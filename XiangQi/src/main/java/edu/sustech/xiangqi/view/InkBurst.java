@@ -1,97 +1,92 @@
 package edu.sustech.xiangqi.view;
 
 import java.awt.*;
-import java.awt.image.BufferedImage;
-import java.io.IOException;
-import java.nio.file.*;
-import javax.imageio.ImageIO;
+import java.awt.font.TextLayout;
+import java.awt.geom.*;
 
 final class InkBurst {
-    private static final BufferedImage sheet = load();
-    private static final Color GOLD = new Color(255, 193, 56);
-    private static final Color INK = new Color(29, 14, 12);
+    static final int IMPACT = 165;
+    static final int DURATION = 760;
+    private static final Color GOLD = new Color(255, 207, 104);
+    private static final Color DARK = new Color(57, 9, 10);
 
-    private static BufferedImage load() {
-        try {
-            var resource = InkBurst.class.getResource("ink.png");
-            Path file = Path.of("src/main/java/edu/sustech/xiangqi/view/ink.png");
-            if (!Files.exists(file)) file = Path.of("XiangQi").resolve(file);
-            BufferedImage source = resource == null ? ImageIO.read(file.toFile()) : ImageIO.read(resource);
-            if (source == null) return null;
-            BufferedImage result = new BufferedImage(200, 100, BufferedImage.TYPE_INT_ARGB);
-            for (int row = 0; row < 100; row++) {
-                for (int col = 0; col < 200; col++) {
-                    Color color = new Color(source.getRGB(col, row));
-                    int white = Math.min(color.getRed(), Math.min(color.getGreen(), color.getBlue()));
-                    int alpha = 255 - white;
-                    if (alpha < 20) continue;
-                    result.setRGB(col, row, new Color((color.getRed() - white) * 255 / alpha,
-                            (color.getGreen() - white) * 255 / alpha,
-                            (color.getBlue() - white) * 255 / alpha, alpha).getRGB());
-                }
-            }
-            return result;
-        } catch (IOException error) {
-            return null;
+    static void paint(Graphics2D target, int width, int height, boolean check, long ms) {
+        if (ms < 0 || ms >= DURATION || width <= 0 || height <= 0) return;
+        Graphics2D g = (Graphics2D) target.create();
+        g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        double fade = Math.min(1, (DURATION - ms) / 185.0);
+        fade = fade * fade * (3 - 2 * fade);
+        double enter = Math.min(1, ms / (double) IMPACT);
+        g.setComposite(AlphaComposite.SrcOver.derive((float) fade));
+        g.setColor(new Color(27, 7, 6, (int)(65 * enter)));
+        g.fillRect(0, 0, width, height);
+        g.translate(width / 2.0, height / 2.0);
+        double unit = Math.min(width / 1000.0, height / 560.0);
+        g.scale(unit, unit);
+        double edge = width / (2 * unit) + 12;
+        double tip = edge * Math.cos(enter * Math.PI / 2) - 40 * enter + edge * (1 - fade);
+        double wave = 32 * Math.sin(ms * .016) * (1 - .75 * enter);
+        for (int side : new int[]{1, -1}) {
+            Graphics2D wing = (Graphics2D) g.create();
+            wing.scale(side, side);
+            ribbon(wing, edge, tip, wave, check);
+            wing.dispose();
+        }
+        if (ms >= IMPACT) impact(g, check, ms - IMPACT);
+        g.dispose();
+    }
+
+    private static void ribbon(Graphics2D g, double edge, double tip, double wave, boolean check) {
+        double span = edge - tip;
+        double a = tip + span * .35, b = tip + span * .72;
+        Path2D silk = new Path2D.Double();
+        silk.moveTo(tip, 0);
+        silk.lineTo(tip + 38, -60);
+        silk.curveTo(a, -90 + wave, b, 12 - wave, edge, -80);
+        silk.lineTo(edge, 23);
+        silk.curveTo(b, 108 - wave, a, 38 + wave, tip + 38, 60);
+        silk.closePath();
+        Color bright = check ? new Color(239, 51, 25) : new Color(230, 98, 20);
+        g.setPaint(new LinearGradientPaint(0, -88, 0, 82,
+                new float[]{0, .22f, .54f, .85f, 1},
+                new Color[]{DARK, bright, new Color(115, 12, 15), bright, DARK}));
+        g.fill(silk);
+        g.setColor(GOLD);
+        g.setStroke(new BasicStroke(3));
+        g.draw(silk);
+        g.setStroke(new BasicStroke(1.4f));
+        for (int offset : new int[]{-9, 8, 14}) {
+            g.draw(new CubicCurve2D.Double(tip + 38, -60 + offset, a, -90 + wave + offset,
+                    b, 12 - wave + offset, edge, -80 + offset));
         }
     }
 
-    static boolean ready() { return sheet != null; }
-
-    static void paint(Graphics2D target, int width, int height, int hitX, int hitY,
-                      boolean capture, boolean check, long elapsed, int delay) {
-        if ((!capture || elapsed >= 420) && (!check || elapsed < delay || elapsed >= delay + 700)) return;
-        Graphics2D layer = (Graphics2D) target.create();
-        layer.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        layer.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
-        if (capture && elapsed < 420) {
-            double progress = elapsed / 420.0;
-            double force = 1 - Math.pow(1 - progress, 3);
-            layer.setComposite(AlphaComposite.SrcOver.derive((float) (1 - progress * progress)));
-            layer.setColor(new Color(58, 19, 5, 65));
-            layer.fillRect(0, 0, width, height);
-            int radius = (int) (32 + 94 * force);
-            layer.drawImage(sheet, hitX-radius, hitY-radius, hitX+radius, hitY+radius, 0,0,100,100,null);
-            layer.setColor(new Color(255,218,115,155));
-            layer.setStroke(new BasicStroke(3));
-            int wave = (int) (24 + force * width * .48);
-            layer.drawOval(hitX-wave, hitY-wave, wave*2, wave*2);
-            for (int index = 0; index < 82; index++) {
-                double angle = index * 2.39996;
-                double distance = 28 + force * (80 + index * 173 % width);
-                double length = 4 + (1 - progress) * (index * 13 % 85);
-                double cosine = Math.cos(angle), sine = Math.sin(angle);
-                layer.setColor(index % 3 == 0 ? INK : GOLD);
-                layer.setStroke(new BasicStroke(1 + index % 4));
-                layer.drawLine(hitX + (int)(distance*cosine), hitY + (int)(distance*sine),
-                        hitX + (int)((distance+length)*cosine), hitY + (int)((distance+length)*sine));
+    private static void impact(Graphics2D g, boolean check, long age) {
+        double burst = Math.min(1, age / 350.0);
+        if (burst < 1) {
+            g.setColor(new Color(255, 224, 143, (int)(240 * (1 - burst))));
+            g.setStroke(new BasicStroke(3));
+            for (int i = 0; i < 32; i++) {
+                double angle = i * 2.4;
+                double r = Math.sqrt(burst) * (110 + i % 7 * 22);
+                double end = r + 45 * (1 - burst);
+                double x = Math.cos(angle) * 1.5, y = Math.sin(angle);
+                g.draw(new Line2D.Double(x*r, y*r, x*end, y*end));
             }
         }
-        if (check && elapsed >= delay && elapsed < delay + 700) {
-            double phase = (elapsed-delay)/700.0;
-            layer.setComposite(AlphaComposite.SrcOver.derive((float)Math.min(1, (1-phase)*3)));
-            layer.setColor(new Color(31, 7, 4, 112));
-            layer.fillRect(0, 0, width, height);
-            layer.translate(width/2, height/2);
-            layer.rotate(-.065);
-            int sweep = (int)(width * 1.2 * Math.min(1, phase * 9));
-            for (int index = 0; index < 90; index++) {
-                int offset = (index-45)*3;
-                int start = -width*3/5 + index*71%95;
-                layer.setColor(index % 11 == 0 ? GOLD : INK);
-                layer.setStroke(new BasicStroke(2 + index%6));
-                layer.drawLine(start,offset,start+sweep-index*41%110,offset-index%12);
-            }
-            double scale = 1 + .65*Math.pow(Math.max(0,1-phase*6),2);
-            int size = (int)(Math.min(width*.48,height*.62)*scale);
-            layer.scale(size/460.0,size/460.0);
-            layer.setColor(new Color(255,224,158));
-            for (int index=0; index<55; index++) {
-                int offset = (index-27)*4;
-                layer.fillRect(-256+index*53%29,offset,480+index*29%40,5);
-            }
-            layer.drawImage(sheet,-208,-208,208,208,100,0,200,100,null);
-        }
-        layer.dispose();
+        double t = Math.min(1, age / 165.0) - 1;
+        double scale = 1 + 4*t*t*t + 3*t*t;
+        if (scale <= 0) return;
+        g.scale(scale, scale);
+        g.rotate(-.07);
+        TextLayout text = new TextLayout(check ? "将军！" : "吃！",
+                new Font(Font.SERIF, Font.BOLD, 108), g.getFontRenderContext());
+        Rectangle2D box = text.getBounds();
+        Shape glyph = text.getOutline(AffineTransform.getTranslateInstance(-box.getCenterX(), -box.getCenterY()));
+        g.setStroke(new BasicStroke(10, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+        g.setColor(DARK);
+        g.draw(glyph);
+        g.setPaint(new GradientPaint(0, -42, Color.WHITE, 0, 47, GOLD));
+        g.fill(glyph);
     }
 }

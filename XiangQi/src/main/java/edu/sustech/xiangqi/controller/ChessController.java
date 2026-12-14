@@ -18,6 +18,8 @@ import java.util.ArrayList;
 import edu.sustech.xiangqi.ai.RandomAi;
 import edu.sustech.xiangqi.model.Move;
 import javax.swing.Timer;
+import javax.swing.SwingWorker;
+import java.util.concurrent.ExecutionException;
 
 // 处理点击和选中状态
 public class ChessController extends MouseAdapter {
@@ -38,6 +40,7 @@ public class ChessController extends MouseAdapter {
     // 只有真正使用地狱模式时，才加载神经网络权重。
     private SearchAi hellAi;
     private Timer aiTimer;
+    private SwingWorker<Move, Void> search;
 
     public ChessController(Board board, BoardPanel boardPanel) {
         this.board = board;
@@ -61,10 +64,7 @@ public class ChessController extends MouseAdapter {
         if (!board.getIfAiOff() && !board.isRedTurn() && !board.isGameOver()) {
             return;
         }
-        if (board.isGameOver()) {
-            clearSelection();
-            return;
-        }
+        if (board.isGameOver()) return;
         if (row == selectedRow && col == selectedCol) {
             clearSelection();
             return;
@@ -172,6 +172,10 @@ public class ChessController extends MouseAdapter {
     }
     // 保留一个待执行任务，避免反复点击时安排多次 AI 落子。
     private void cancelPendingAiMove() {
+        if (search != null) {
+            search.cancel(true);
+            search = null;
+        }
         if (aiTimer != null) {
             aiTimer.stop();
             aiTimer = null;
@@ -188,18 +192,41 @@ public class ChessController extends MouseAdapter {
         // 记录安排任务时的局面；新局、悔棋或读档后，不执行旧任务。
         GameSnapshot expected = board.getSnapshot(board.getSnapshotCount() - 1);
 
-        aiTimer = new Timer(500, e -> {
+        // 搜索只读独立副本，真实棋盘只在 Swing 线程落子。
+        Board position = board.copyForSearch();
+        int difficulty = aiDifficulty;
+        search = new SwingWorker<>() {
+            @Override protected Move doInBackground() {
+                return chooseAiMove(position, difficulty);
+            }
+        };
+        search.execute();
+
+        aiTimer = new Timer(16, e -> {
             if (e.getSource() != aiTimer) {
                 return;
             }
-            aiTimer = null;
-
             if (board.getIfAiOff() || board.isGameOver() || board.isRedTurn()
                     || board.getSnapshot(board.getSnapshotCount() - 1) != expected) {
+                cancelPendingAiMove();
                 return;
             }
-
-            Move chosen = chooseAiMove();
+            if (boardPanel.isMovePlaying() || !search.isDone()) return;
+            SwingWorker<Move, Void> completed = search;
+            search = null;
+            cancelPendingAiMove();
+            Move chosen;
+            try {
+                chosen = completed.get();
+            } catch (InterruptedException ex) {
+                Thread.currentThread().interrupt();
+                return;
+            } catch (ExecutionException ex) {
+                board.setIfAiOff(true);
+                boardPanel.repaint();
+                JOptionPane.showMessageDialog(boardPanel, "AI 计算失败，已切换为双人对局：" + ex.getCause());
+                return;
+            }
             if (chosen == null) {
                 return;
             }
@@ -216,7 +243,7 @@ public class ChessController extends MouseAdapter {
                 }
             }
         });
-        aiTimer.setRepeats(false);
+        aiTimer.setInitialDelay(380);
         aiTimer.start();
     }
     // AI-assisted：三种难度分派到对应算法，切换时取消旧的待执行落子。
@@ -232,17 +259,17 @@ public class ChessController extends MouseAdapter {
         playAiMove();
     }
 
-    private Move chooseAiMove() {
-        if (aiDifficulty == EASY) {
-            return randomAi.chooseMove(board);
+    private synchronized Move chooseAiMove(Board position, int difficulty) {
+        if (difficulty == EASY) {
+            return randomAi.chooseMove(position);
         }
-        if (aiDifficulty == HARD) {
-            return hardAi.chooseMove(board);
+        if (difficulty == HARD) {
+            return hardAi.chooseMove(position);
         }
         if (hellAi == null) {
             hellAi = new SearchAi(3, new NeuralEvaluator());
         }
-        return hellAi.chooseMove(board);
+        return hellAi.chooseMove(position);
     }
 
     public void clickAiButton(){

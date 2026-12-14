@@ -39,6 +39,7 @@ public class SearchAi {
                 : Integer.MAX_VALUE;
 
         for (Move move : moves) {
+            if (Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException();
             boolean success = simulation.tryMove(
                     move.fromRow(), move.fromCol(),
                     move.toRow(), move.toCol()
@@ -99,6 +100,7 @@ public class SearchAi {
                 : Integer.MAX_VALUE;
 
         for (Move move : moves) {
+            if (Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException();
             boolean success = simulation.tryMove(
                     move.fromRow(), move.fromCol(),
                     move.toRow(), move.toCol()
