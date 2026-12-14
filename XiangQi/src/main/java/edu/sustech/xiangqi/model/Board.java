@@ -402,7 +402,6 @@ public class Board {
         if (history.size() <= 1) {
             return false;
         }
-
         // AI-assisted：结束状态也会产生快照，只有回合变化才撤销走棋记录。
         GameSnapshot current = history.get(history.size() - 1);
         GameSnapshot before = history.get(history.size() - 2);

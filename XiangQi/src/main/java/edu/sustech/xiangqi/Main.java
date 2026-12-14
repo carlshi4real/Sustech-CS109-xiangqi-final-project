@@ -62,7 +62,10 @@ public class Main {
         frame.setContentPane(pages);
         frame.getBoardPanel().addMouseListener(controller);
         frame.getUndoButton().addActionListener(event -> {
-            if (!controller.undoMove()) JOptionPane.showMessageDialog(frame, "没有棋可悔");
+            boolean ok = board.getIfAiOff()           // AI 关闭 → 单步悔
+                    ? controller.undoMove()
+                    : controller.undoMoveInAi();      // AI 开启 → 悔两步
+            if (!ok) JOptionPane.showMessageDialog(frame, "没有棋可悔");
         });
         frame.getNewGameButton().addActionListener(event -> {
             // 没下棋（空盘只有初始快照）→ 弹提示后直接开新局
