@@ -64,6 +64,20 @@ public final class GameArchive {
         if (source.equals(activeSave)) finishGame();
     }
 
+    public Integer moveCount(String name) {
+        try {
+            Path file = existing(name);
+            if (Files.size(file) > 1000000) return null;
+            // XQ1 首行和 END 结局行不计入着法。
+            List<String> lines = Files.readAllLines(file);
+            if (lines.size() < 2 || !"XQ1".equals(lines.get(0))
+                    || !lines.get(lines.size() - 1).startsWith("END:")) return null;
+            return lines.size() - 2;
+        } catch (IOException error) {
+            return null;
+        }
+    }
+
     public long savedAt(String name) throws IOException {
         return Files.getLastModifiedTime(existing(name)).toMillis();
     }
