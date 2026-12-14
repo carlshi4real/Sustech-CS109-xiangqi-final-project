@@ -55,7 +55,6 @@ public class Main {
             if (!controller.undoMove()) JOptionPane.showMessageDialog(frame, "没有棋可悔");
         });
         frame.getNewGameButton().addActionListener(event -> {
-            if (!requireLogin(frame, user)) return;
             if (save(frame, archive, board)) controller.newGame();
             if (save(frame, archive, board)) {
                 archive.finishGame();
@@ -76,7 +75,8 @@ public class Main {
         };
         records.setOnBack(back);
         records.save.addActionListener(event -> {
-            if (board.getSnapshotCount() <= 1) JOptionPane.showMessageDialog(frame, "暂无着法");
+            if (!requireLogin(frame, user)) return;
+            else if (board.getSnapshotCount() <= 1) JOptionPane.showMessageDialog(frame, "暂无着法");
             else if (save(frame, archive, board)) {
                 archive.finishGame(); // 手动保存的版本不再随落子变化
                 JOptionPane.showMessageDialog(frame, "棋局已保存");
