@@ -65,7 +65,30 @@ public class Main {
             if (!controller.undoMove()) JOptionPane.showMessageDialog(frame, "没有棋可悔");
         });
         frame.getNewGameButton().addActionListener(event -> {
-            if (save(frame, archive, board)) controller.newGame();
+            // 没下棋（空盘只有初始快照）→ 弹提示后直接开新局
+            if (board.getSnapshotCount() <= 1) {
+                JOptionPane.showMessageDialog(frame,
+                        "还没有落子。",
+                        "新的一局", JOptionPane.INFORMATION_MESSAGE);
+                controller.newGame();
+                return;
+            }
+            // 游客不需要保存，直接开新局
+            if (user == null) {
+                controller.newGame();
+                return;
+            }
+            // 有未保存的棋：三选一
+            int ok = JOptionPane.showConfirmDialog(frame,
+                    "当前棋局尚未保存，是否保存后再开新局？\n"
+                            + "（选“是”保存，“否”不保存直接开新局，“取消”返回）",
+                    "新的一局", JOptionPane.YES_NO_CANCEL_OPTION,
+                    JOptionPane.QUESTION_MESSAGE);
+            if (ok == JOptionPane.CANCEL_OPTION) return;      // 取消 → 什么都不做
+            if (ok == JOptionPane.YES_OPTION) {               // 是 → 先存，存失败就中止
+                if (!save(frame, archive, board)) return;
+            }
+            controller.newGame();                             // 否 / 存成功 → 开新局
         });
         frame.getAIButton().addActionListener(event -> controller.clickAiButton());
         frame.getAiDifficultyBox().addActionListener(event ->
