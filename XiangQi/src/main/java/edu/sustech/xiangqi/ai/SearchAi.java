@@ -11,7 +11,7 @@ public class SearchAi {
     private final Evaluator evaluator;
     private final int searchDepth;
 
-    // 困难模式：两层搜索，使用手工评分，不加载神经网络。
+    // 困难模式：两层搜索，使用手工评分。
     public SearchAi() {
         this(2, new Evaluator());
     }

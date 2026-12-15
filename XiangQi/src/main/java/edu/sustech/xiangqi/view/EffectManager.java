@@ -145,11 +145,17 @@ final class EffectManager {
             try {
                 byte[] pcm = source.read();
                 try (SourceDataLine line = AudioSystem.getSourceDataLine(FORMAT)) {
-                    line.open(FORMAT);
+                    line.open(FORMAT, 4096);
                     if (!sound || token != generation) return;
                     line.start();
-                    line.write(pcm, 0, pcm.length);
-                    line.drain();
+                    // 切换回放步数或关闭音效时，及时丢弃上一手的声音。
+                    for (int offset = 0; offset < pcm.length && sound && token == generation;) {
+                        int written = line.write(pcm, offset, Math.min(1024, pcm.length - offset));
+                        if (written <= 0) break;
+                        offset += written;
+                    }
+                    if (sound && token == generation) line.drain();
+                    else line.flush();
                 }
             } catch (IOException | UnsupportedAudioFileException error) {
                 System.err.println("人声音效加载失败：" + error.getMessage());

@@ -70,17 +70,6 @@ public final class GameArchive {
         Files.writeString(marker, "1");
     }
 
-    public boolean isEffectDemo(String name, Board game) {
-        if (!admin) return false;
-        for (String[] demo : DEMOS) {
-            if (demo[0].contains(" 特效 ") && name.equals(demo[0] + ".xq")) {
-                return game.recordedMoves().stream().map(Move::toUci).toList()
-                        .equals(Arrays.asList(demo[1].split(" ")));
-            }
-        }
-        return false;
-    }
-
     private boolean valid(String name) {
         return name != null && name.matches("[\\p{L}\\p{N}_-][\\p{L}\\p{N} _-]{0,59}[.]xq");
     }

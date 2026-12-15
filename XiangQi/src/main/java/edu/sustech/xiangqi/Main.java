@@ -162,7 +162,7 @@ public class Main {
             try {
                 if (dialog.isPreview()) {
                     Board replay = archive.readBoard(name);
-                    records.showGame(replay, name, archive.isEffectDemo(name, replay));
+                    records.showGame(replay, name);
                     return;
                 }
                 var snapshots = archive.read(name);

@@ -17,7 +17,7 @@ public class RecordPanel extends JPanel {
     private final JButton previous = new JButton("上一步");
     private final JButton next = new JButton("下一步");
     private Board source;
-    private boolean effectDemo;
+    private int displayedStep;
     private Runnable onBack;
     public final JButton save = new JButton("保存当前棋局");
     public final JButton manage = new JButton("管理棋谱");
@@ -25,6 +25,9 @@ public class RecordPanel extends JPanel {
     public RecordPanel(Board board) {
         this.board = board;
         preview = new BoardPanel(board, board.getSnapshot(0));
+        preview.addHierarchyListener(event -> {
+            if (!preview.isShowing()) preview.stopReplay();
+        });
         setLayout(new BorderLayout(16, 12));
         setBorder(BorderFactory.createEmptyBorder(12, 18, 12, 18));
         setBackground(preview.getBackground());
@@ -82,11 +85,7 @@ public class RecordPanel extends JPanel {
     }
 
     public void showGame(Board game, String name) {
-        showGame(game, name, false);
-    }
-
-    public void showGame(Board game, String name, boolean effectDemo) {
-        this.effectDemo = effectDemo;
+        displayedStep = 0;
         source = game;
         title.setText("棋谱回放 · " + name);
         title.setToolTipText(name);
@@ -103,10 +102,8 @@ public class RecordPanel extends JPanel {
         int total = source.getStep();
         GameSnapshot snapshot = source.getSnapshot(index == total ? source.getSnapshotCount() - 1 : index);
         preview.showSnapshot(snapshot, index == 0 ? null : source.recordedMoves().get(index - 1),
-                index == 0 ? null : source.getSnapshot(index - 1));
-        if (effectDemo && index == total && index > 0) {
-            preview.playDemoOnLanding(source.isInCheck(source.isRedTurn()));
-        }
+                index == 0 ? null : source.getSnapshot(index - 1), index > displayedStep);
+        displayedStep = index;
         String status = snapshot.isGameOver() ? snapshot.getResult() :
                 (snapshot.isRedTurn() ? "红方行棋" : "黑方行棋");
         steps.setText("第 " + index + " 步　·　共 " + total + " 步　·　剩余 " + (total - index) + " 步");

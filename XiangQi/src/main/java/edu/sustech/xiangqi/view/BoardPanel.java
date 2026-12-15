@@ -36,7 +36,7 @@ public final class BoardPanel extends JPanel {
 
     private final Board board;
     private GameSnapshot preview;
-    private boolean demoLanding, demoCheck;
+    private boolean replayLanding;
     private GameSnapshot beforePreview;
     private int highlightedRow = -1;
     private int highlightedCol = -1;
@@ -80,9 +80,9 @@ public final class BoardPanel extends JPanel {
         if (System.nanoTime() - moveStarted >= moveDuration) {
             ((javax.swing.Timer) event.getSource()).stop();
             if (preview == null) finishMove();
-            else if (demoLanding && isShowing()) {
+            else if (replayLanding && isShowing()) {
                 boolean captured = beforePreview.getPieceAt(lastMove.toRow(), lastMove.toCol()) != null;
-                effects.land(captured, demoCheck);
+                effects.land(captured, checked);
             }
         }
         repaint();
@@ -155,18 +155,19 @@ public final class BoardPanel extends JPanel {
     @Override
     protected void paintChildren(Graphics graphics) {
         super.paintChildren(graphics);
-        if (preview == null || demoLanding) effects.paint((Graphics2D) graphics, getWidth(), getHeight());
+        effects.paint((Graphics2D) graphics, getWidth(), getHeight());
     }
 
-    void playDemoOnLanding(boolean inCheck) {
-        demoLanding = true;
-        demoCheck = inCheck;
-    }
-
-    void showSnapshot(GameSnapshot snapshot, Move move, GameSnapshot before) {
+    void stopReplay() {
         effects.stop();
-        demoLanding = false;
         motion.stop();
+        replayLanding = false;
+    }
+
+    void showSnapshot(GameSnapshot snapshot, Move move, GameSnapshot before, boolean forward) {
+        stopReplay();
+        replayLanding = forward && move != null;
+        checked = move != null && Board.isTurnInCheck(snapshot);
         preview = snapshot;
         beforePreview = before;
         lastMove = move;
@@ -309,7 +310,7 @@ public final class BoardPanel extends JPanel {
                 if (motion.isRunning() && row == lastMove.toRow() && col == lastMove.toCol()) {
                     GameSnapshot before = preview == null ? board.getSnapshot(board.getSnapshotCount() - 2) : beforePreview;
                     piece = before.getPieceAt(row, col);
-                    if (preview == null && piece != null && EffectManager.visuals) {
+                    if (piece != null && EffectManager.visuals) {
                         double scale = Math.min(1, Math.max(0, (moveDuration - (System.nanoTime() - moveStarted)) / 85000000.0));
                         if (scale > 0) {
                             Graphics2D fading = (Graphics2D) g.create();
@@ -328,7 +329,8 @@ public final class BoardPanel extends JPanel {
 
                 int x = screenX(col);
                 int y = screenY(row);
-                if (checked && piece instanceof GeneralPiece && piece.isRed() == board.isRedTurn()) {
+                if (checked && piece instanceof GeneralPiece
+                        && piece.isRed() == (preview == null ? board.isRedTurn() : preview.isRedTurn())) {
                     g.setColor(new Color(225, 30, 15, effects.haloAlpha()));
                     g.fillOval(x - 29, y - 29, 58, 58);
                     g.setColor(new Color(211, 25, 15));

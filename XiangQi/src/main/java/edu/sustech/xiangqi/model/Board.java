@@ -376,6 +376,12 @@ public class Board {
     public GameSnapshot getSnapshot(int index) {
         return history.get(index);
     }
+    public static boolean isTurnInCheck(GameSnapshot snapshot) {
+        Board position = new Board();
+        position.restoreSnapshot(snapshot);
+        return position.isInCheck(position.isRedTurn());
+    }
+
     private void restoreSnapshot(GameSnapshot snapshot) {
         // 恢复棋盘为输入board
         for (int row = 0; row < ROWS; row++) {
