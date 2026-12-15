@@ -57,6 +57,16 @@ public class Main {
         frame.getUndoButton().addActionListener(event -> {
             if (!controller.undoMove()) JOptionPane.showMessageDialog(frame, "没有棋可悔");
         });
+        frame.getBoardPanel().getDrawButton().addActionListener(event -> {
+            String prompt = board.isRedTurn() ? "红方提出求和，黑方是否接受？" : "黑方提出求和，红方是否接受？";
+            Object[] options = {"接受和棋", "拒绝"};
+            int choice = JOptionPane.showOptionDialog(frame, prompt, "求和",
+                    JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE,
+                    null, options, options[1]);
+            if (choice == 0 && controller.agreeDraw() && user != null) {
+                save(frame, archive, board);
+            }
+        });
         frame.getBoardPanel().getResignButton().addActionListener(event -> {
             String side = board.isRedTurn() ? "红方" : "黑方";
             int choice = JOptionPane.showConfirmDialog(frame, side + "确定投降吗？对方将获胜。",

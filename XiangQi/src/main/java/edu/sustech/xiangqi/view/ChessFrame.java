@@ -33,11 +33,14 @@ public final class ChessFrame extends JFrame {
         AIButton.setBounds(200, 530, 80, 30);
         boardPanel.add(AIButton);
 
-        getRecordButton.setBounds(620, 530, 100, 30);
+        getRecordButton.setBounds(585, 530, 90, 30);
         boardPanel.add(getRecordButton);
 
-        logoutButton.setBounds(760, 530, 150, 30);
+        logoutButton.setBounds(685, 530, 120, 30);
         boardPanel.add(logoutButton);
+        boardPanel.getDrawButton().setBounds(815, 530, 85, 30);
+        boardPanel.getDrawButton().setToolTipText("双人对局中可向对方提出和棋");
+        boardPanel.add(boardPanel.getDrawButton());
         boardPanel.getResignButton().setBounds(910, 530, 80, 30);
         boardPanel.add(boardPanel.getResignButton());
 

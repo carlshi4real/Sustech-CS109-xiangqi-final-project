@@ -53,6 +53,8 @@ public final class BoardPanel extends JPanel {
     });
     private final javax.swing.JButton hintButton = new javax.swing.JButton("提示");
 
+    private final javax.swing.JButton drawButton = new javax.swing.JButton("求和");
+    public javax.swing.JButton getDrawButton() { return drawButton; }
     private final javax.swing.JButton resignButton = new javax.swing.JButton("投降");
     public javax.swing.JButton getResignButton() { return resignButton; }
     public javax.swing.JButton getHintButton() { return hintButton; }
@@ -443,6 +445,7 @@ public final class BoardPanel extends JPanel {
     }
 
     public void refreshGameInfo() {
+        drawButton.setEnabled(board.getIfAiOff() && !board.isGameOver());
         resignButton.setEnabled(!board.isGameOver() && (board.getIfAiOff() || board.isRedTurn()));
         checked = board.isInCheck(board.isRedTurn());
         var moves = board.recordedMoves();
