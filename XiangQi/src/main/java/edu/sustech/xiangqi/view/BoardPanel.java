@@ -148,7 +148,7 @@ public final class BoardPanel extends JPanel {
         drawPieces(g);
         if (hint != null) drawSuggestion(g);
         if (motion.isRunning()) drawMovingPiece(g);
-        if (preview == null) drawAiStatue(g);
+
         g.dispose();
     }
 
@@ -368,19 +368,40 @@ public final class BoardPanel extends JPanel {
         graphics.setFont(new Font(Font.SERIF, Font.BOLD, 28));
         drawCenteredText(graphics, piece.getName(), centerX, centerY);
     }
+    private final JLabel modeLabel = new JLabel();
+    private final JPanel sidePanel = new JPanel(new BorderLayout(0, 10));
+
     public void setAiDifficultyName(String name) {
         aiDifficultyName = name;
-        repaint();
+        updateMode();
     }
 
-    private void drawAiStatue(Graphics2D g){
-        if(board.getIfAiOff()){
-            g.setColor(Color.BLACK);
-            drawCenteredText(g, "AI模式：OFF", 250, 600);
-        }else{
-            g.setColor(Color.BLACK);
-            drawCenteredText(g, "AI模式：" + aiDifficultyName, 250, 600);
-        }
+    private void updateMode() {
+        modeLabel.setText(board.getIfAiOff() ? "双人对局" : "人机 · " + aiDifficultyName);
+        modeLabel.setForeground(board.getIfAiOff() ? new Color(117, 83, 51) : JADE);
+    }
+
+    void installControls(JPanel moves, JPanel opponent, JPanel session) {
+        int width = getPreferredSize().width;
+        int height = getPreferredSize().height;
+        int margin = 16;
+        int sideWidth = 424;
+        int buttonHeight = 38;
+        setPreferredSize(new Dimension(width + sideWidth + margin * 2, height + buttonHeight + 56));
+        moves.setBounds(margin, height + 20, width - 2 * margin, buttonHeight);
+        add(moves);
+        sidePanel.setBounds(width + margin, margin, sideWidth, height - margin);
+        session.setBounds(width + margin, height + 20, sideWidth, buttonHeight);
+        add(session);
+
+        JPanel settings = new JPanel(new BorderLayout(12, 0));
+        settings.setOpaque(false);
+        settings.setPreferredSize(new Dimension(sideWidth, buttonHeight));
+        modeLabel.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 15));
+        modeLabel.setPreferredSize(new Dimension(116, buttonHeight));
+        settings.add(modeLabel, BorderLayout.WEST);
+        settings.add(opponent, BorderLayout.CENTER);
+        sidePanel.add(settings, BorderLayout.SOUTH);
     }
 
     private void createRecordPanel() {
@@ -388,14 +409,16 @@ public final class BoardPanel extends JPanel {
         Color brown = new Color(120, 79, 45);
 
         // 右侧整体区域：使用 Swing 布局管理状态栏和棋谱列表。
-        JPanel sidePanel = new JPanel(new BorderLayout(0, 12));
-        sidePanel.setBounds(500, 26, 470, 495);
         sidePanel.setOpaque(false);
-        sidePanel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 8));
-
-        turnLabel.setFont(new Font(Font.SERIF, Font.BOLD, 24));
-        turnLabel.setPreferredSize(new Dimension(440, 60));
-        sidePanel.add(turnLabel, BorderLayout.NORTH);
+        JPanel header = new JPanel(new BorderLayout());
+        header.setOpaque(false);
+        turnLabel.setFont(new Font(Font.SERIF, Font.BOLD, 22));
+        turnLabel.setPreferredSize(new Dimension(248, 40));
+        turnLabel.setHorizontalAlignment(SwingConstants.LEFT);
+        playerLabel.setHorizontalAlignment(SwingConstants.RIGHT);
+        header.add(turnLabel, BorderLayout.WEST);
+        header.add(playerLabel, BorderLayout.CENTER);
+        sidePanel.add(header, BorderLayout.NORTH);
 
         JPanel recordPanel = new JPanel(new BorderLayout());
         recordPanel.setBackground(paper);
@@ -440,13 +463,14 @@ public final class BoardPanel extends JPanel {
         scrollPane.getVerticalScrollBar().setUnitIncrement(32);
         recordPanel.add(scrollPane, BorderLayout.CENTER);
         sidePanel.add(recordPanel, BorderLayout.CENTER);
-        playerLabel.setFont(new Font(Font.SERIF, Font.BOLD, 18));
+        playerLabel.setFont(new Font(Font.SERIF, Font.BOLD, 16));
         playerLabel.setForeground(new Color(117, 83, 51));
-        sidePanel.add(playerLabel, BorderLayout.SOUTH);
+
         add(sidePanel);
     }
 
     public void refreshGameInfo() {
+        updateMode();
         drawButton.setEnabled(board.getIfAiOff() && !board.isGameOver());
         resignButton.setEnabled(!board.isGameOver() && (board.getIfAiOff() || board.isRedTurn()));
         checked = board.isInCheck(board.isRedTurn());
@@ -500,6 +524,7 @@ public final class BoardPanel extends JPanel {
     }
     public void setPlayerName(String name) {
         playerLabel.setText("玩家：" + (name == null || name.isBlank() ? "游客模式" : name));
+        playerLabel.setToolTipText(playerLabel.getText());
     }
     private int screenX(int col) {
         return MARGIN + col * CELL_SIZE;

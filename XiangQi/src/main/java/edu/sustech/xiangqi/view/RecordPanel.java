@@ -28,7 +28,7 @@ public class RecordPanel extends JPanel {
         preview.addHierarchyListener(event -> {
             if (!preview.isShowing()) preview.stopReplay();
         });
-        setLayout(new BorderLayout(16, 12));
+        setLayout(new BorderLayout(16, 8));
         setBorder(BorderFactory.createEmptyBorder(12, 18, 12, 18));
         setBackground(preview.getBackground());
 
@@ -36,28 +36,35 @@ public class RecordPanel extends JPanel {
         back.addActionListener(event -> { if (onBack != null) onBack.run(); });
         JButton current = new JButton("查看当前棋谱");
         current.addActionListener(event -> refresh());
-        JPanel top = new JPanel();
+        JPanel top = new JPanel(new GridLayout(2, 2, 8, 6));
+        top.setPreferredSize(new Dimension(0, 70));
         top.setOpaque(false);
         top.add(back);
         top.add(current);
         top.add(manage);
         top.add(save);
-        add(top, BorderLayout.NORTH);
+
 
         JPanel left = new JPanel(new BorderLayout());
         left.setOpaque(false);
         left.add(preview, BorderLayout.NORTH);
         steps.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 17));
         steps.setForeground(new Color(117, 83, 51));
-        left.add(steps, BorderLayout.CENTER);
+
         add(left, BorderLayout.WEST);
         JPanel right = new JPanel(new BorderLayout(0, 10));
         right.setOpaque(false);
         title.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 18));
-        right.add(title, BorderLayout.NORTH);
+        title.setPreferredSize(new Dimension(0, 30));
+        JPanel header = new JPanel(new BorderLayout(0, 10));
+        header.setOpaque(false);
+        header.add(top, BorderLayout.NORTH);
+        header.add(title, BorderLayout.SOUTH);
+        right.add(header, BorderLayout.NORTH);
         list.setFont(new Font(Font.SANS_SERIF, Font.PLAIN, 17));
         list.setBackground(new Color(255, 248, 228));
         list.setFixedCellHeight(32);
+        list.setVisibleRowCount(12);
         list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         list.addListSelectionListener(event -> {
             int index = list.getSelectedIndex();
@@ -66,16 +73,20 @@ public class RecordPanel extends JPanel {
         right.add(new JScrollPane(list), BorderLayout.CENTER);
         add(right, BorderLayout.CENTER);
 
-        JPanel controls = new JPanel();
+        JPanel controls = new JPanel(new BorderLayout(6, 0));
         controls.setOpaque(false);
         previous.addActionListener(event -> list.setSelectedIndex(list.getSelectedIndex() - 1));
         next.addActionListener(event -> list.setSelectedIndex(list.getSelectedIndex() + 1));
         progress.setPreferredSize(new Dimension(220, 32));
         progress.setHorizontalAlignment(SwingConstants.CENTER);
-        controls.add(previous);
+        controls.add(previous, BorderLayout.WEST);
         controls.add(progress);
-        controls.add(next);
-        left.add(controls, BorderLayout.SOUTH);
+        controls.add(next, BorderLayout.EAST);
+        JPanel navigation = new JPanel(new BorderLayout(0, 6));
+        navigation.setOpaque(false);
+        navigation.add(steps, BorderLayout.NORTH);
+        navigation.add(controls, BorderLayout.CENTER);
+        left.add(navigation, BorderLayout.SOUTH);
     }
 
     public void setOnBack(Runnable action) { onBack = action; }

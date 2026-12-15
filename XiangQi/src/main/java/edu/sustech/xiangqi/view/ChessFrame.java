@@ -3,7 +3,7 @@ package edu.sustech.xiangqi.view;
 import edu.sustech.xiangqi.model.Board;
 
 import javax.swing.*;
-import java.awt.Dimension;
+import java.awt.GridLayout;
 public final class ChessFrame extends JFrame {
     private static final long serialVersionUID = 1L;
 
@@ -20,42 +20,27 @@ public final class ChessFrame extends JFrame {
         super("中国象棋");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         boardPanel = new BoardPanel(board);
-        boardPanel.setLayout(null);// 关键：关闭布局管理器
-
-        undoButton.setBounds(20, 530, 80, 30);
-        boardPanel.add(undoButton);
-        boardPanel.getHintButton().setBounds(105, 530, 95, 30);
-        boardPanel.add(boardPanel.getHintButton());
-
-        newGameButton.setBounds(325, 530, 80, 30);
-        boardPanel.add(newGameButton);
-
-        AIButton.setBounds(200, 530, 80, 30);
-        boardPanel.add(AIButton);
-
-        getRecordButton.setBounds(585, 530, 90, 30);
-        boardPanel.add(getRecordButton);
-
-        logoutButton.setBounds(685, 530, 120, 30);
-        boardPanel.add(logoutButton);
-        boardPanel.getDrawButton().setBounds(815, 530, 85, 30);
-        boardPanel.getDrawButton().setToolTipText("双人对局中可向对方提出和棋");
-        boardPanel.add(boardPanel.getDrawButton());
-        boardPanel.getResignButton().setBounds(910, 530, 80, 30);
-        boardPanel.add(boardPanel.getResignButton());
-
-
         aiDifficultyBox.setSelectedIndex(1);
-        aiDifficultyBox.setBounds(450, 530, 120, 30);
         aiDifficultyBox.setToolTipText("简单：随机；困难：两层手工评分搜索；地狱：三层神经网络搜索");
-        boardPanel.add(aiDifficultyBox);
+        boardPanel.getDrawButton().setToolTipText("双人对局中可向对方提出和棋");
+        boardPanel.getResignButton().setForeground(new java.awt.Color(159, 42, 32));
+
+        JPanel moves = row(undoButton, boardPanel.getHintButton(), getRecordButton, newGameButton);
+        JPanel opponent = row(AIButton, aiDifficultyBox);
+        JPanel session = row(boardPanel.getDrawButton(), boardPanel.getResignButton(), logoutButton);
+        boardPanel.installControls(moves, opponent, session);
 
         setContentPane(boardPanel);
-
-        boardPanel.setPreferredSize(new Dimension(1000, 800)); // 棋盘面板大小
-        pack();
         setResizable(false);
+        pack();
         setLocationRelativeTo(null);
+    }
+
+    private static JPanel row(JComponent... controls) {
+        JPanel row = new JPanel(new GridLayout(1, controls.length, 8, 0));
+        row.setOpaque(false);
+        for (JComponent control : controls) row.add(control);
+        return row;
     }
 
     public BoardPanel getBoardPanel() {
