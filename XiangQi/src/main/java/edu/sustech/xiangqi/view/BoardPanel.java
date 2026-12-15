@@ -36,6 +36,7 @@ public final class BoardPanel extends JPanel {
 
     private final Board board;
     private GameSnapshot preview;
+    private boolean demoLanding, demoCheck;
     private GameSnapshot beforePreview;
     private int highlightedRow = -1;
     private int highlightedCol = -1;
@@ -52,6 +53,8 @@ public final class BoardPanel extends JPanel {
     });
     private final javax.swing.JButton hintButton = new javax.swing.JButton("提示");
 
+    private final javax.swing.JButton resignButton = new javax.swing.JButton("投降");
+    public javax.swing.JButton getResignButton() { return resignButton; }
     public javax.swing.JButton getHintButton() { return hintButton; }
 
     public void showHint(Move move, boolean thinking) {
@@ -75,6 +78,10 @@ public final class BoardPanel extends JPanel {
         if (System.nanoTime() - moveStarted >= moveDuration) {
             ((javax.swing.Timer) event.getSource()).stop();
             if (preview == null) finishMove();
+            else if (demoLanding && isShowing()) {
+                boolean captured = beforePreview.getPieceAt(lastMove.toRow(), lastMove.toCol()) != null;
+                effects.land(captured, demoCheck);
+            }
         }
         repaint();
     });
@@ -146,10 +153,17 @@ public final class BoardPanel extends JPanel {
     @Override
     protected void paintChildren(Graphics graphics) {
         super.paintChildren(graphics);
-        if (preview == null) effects.paint((Graphics2D) graphics, getWidth(), getHeight());
+        if (preview == null || demoLanding) effects.paint((Graphics2D) graphics, getWidth(), getHeight());
+    }
+
+    void playDemoOnLanding(boolean inCheck) {
+        demoLanding = true;
+        demoCheck = inCheck;
     }
 
     void showSnapshot(GameSnapshot snapshot, Move move, GameSnapshot before) {
+        effects.stop();
+        demoLanding = false;
         motion.stop();
         preview = snapshot;
         beforePreview = before;
@@ -429,6 +443,7 @@ public final class BoardPanel extends JPanel {
     }
 
     public void refreshGameInfo() {
+        resignButton.setEnabled(!board.isGameOver() && (board.getIfAiOff() || board.isRedTurn()));
         checked = board.isInCheck(board.isRedTurn());
         var moves = board.recordedMoves();
         lastMove = moves.isEmpty() ? null : moves.get(moves.size() - 1);

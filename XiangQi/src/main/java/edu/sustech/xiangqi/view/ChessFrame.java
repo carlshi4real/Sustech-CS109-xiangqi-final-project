@@ -38,6 +38,8 @@ public final class ChessFrame extends JFrame {
 
         logoutButton.setBounds(760, 530, 150, 30);
         boardPanel.add(logoutButton);
+        boardPanel.getResignButton().setBounds(910, 530, 80, 30);
+        boardPanel.add(boardPanel.getResignButton());
 
 
         aiDifficultyBox.setSelectedIndex(1);
