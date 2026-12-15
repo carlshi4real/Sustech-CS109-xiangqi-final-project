@@ -65,6 +65,10 @@ public class Main {
                     null, options, options[1]);
             if (choice == 0 && controller.agreeDraw() && user != null) {
                 save(frame, archive, board);
+            }else {
+                JOptionPane.showMessageDialog(frame,
+                        "对方拒绝了求和，对局继续。",
+                        "求和", JOptionPane.INFORMATION_MESSAGE);
             }
         });
         frame.getBoardPanel().getResignButton().addActionListener(event -> {
