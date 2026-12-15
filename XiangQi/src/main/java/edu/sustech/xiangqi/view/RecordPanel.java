@@ -104,7 +104,14 @@ public class RecordPanel extends JPanel {
         moves.clear();
         moves.addElement("开局");
         for (int step = 1; step <= game.getStep(); step++) {
-            moves.addElement(step + ". " + game.getRecords(step));
+            String line = step + ". " + game.getRecords(step);
+            if (step == game.getStep() && game.isGameOver()) {
+                line += "　【" + game.getResult() + "】";
+            }
+            moves.addElement(line);
+        }
+        if (game.isGameOver() && game.getStep() == 0) {
+            moves.addElement("结果：" + game.getResult());
         }
         list.setSelectedIndex(0);
     }
