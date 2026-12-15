@@ -433,22 +433,6 @@ public class Board {
         recordSnapshot();
         return true;
     }
-    public void applyResult(String resultText) {
-        if (resultText == null || resultText.isEmpty()) {
-            return;
-        }
-        this.gameOver = true;
-        this.result = resultText;
-        // 同步到最新快照，保证回放/记录面板能读到结局
-        if (!history.isEmpty()) {
-            history.set(history.size() - 1, new GameSnapshot(
-                    pieces, redTurn,
-                    redGeneralRow, redGeneralCol,
-                    blackGeneralRow, blackGeneralCol,
-                    true, resultText));
-        }
-    }
-
     public boolean agreeDraw() {
         if (gameOver) {
             return false;

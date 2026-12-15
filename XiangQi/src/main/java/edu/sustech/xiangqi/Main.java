@@ -63,9 +63,10 @@ public class Main {
             int choice = JOptionPane.showOptionDialog(frame, prompt, "求和",
                     JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE,
                     null, options, options[1]);
-            if (choice == 0 && controller.agreeDraw() && user != null) {
-                save(frame, archive, board);
-            }else {
+            if (choice == JOptionPane.YES_OPTION) {
+                boolean agreed = controller.agreeDraw();
+                if (agreed && user != null) save(frame, archive, board);
+            } else if (choice == JOptionPane.NO_OPTION) {
                 JOptionPane.showMessageDialog(frame,
                         "对方拒绝了求和，对局继续。",
                         "求和", JOptionPane.INFORMATION_MESSAGE);

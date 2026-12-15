@@ -202,7 +202,7 @@ public final class GameArchive {
         String end = lines.get(lines.size() - 1);
         if (end.endsWith("对方认输")) replay.resign();
         if (end.equals("END:双方同意和棋")) replay.agreeDraw();
-        //if (!end.equals("END:" + replay.getResult())) throw new IOException("棋谱结局不符");
+        if (!end.equals("END:" + replay.getResult())) throw new IOException("棋谱结局不符");
         return replay;
     }
 }

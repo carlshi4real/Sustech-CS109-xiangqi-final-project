@@ -111,7 +111,7 @@ public class RecordPanel extends JPanel {
             moves.addElement(line);
         }
         if (game.isGameOver() && game.getStep() == 0) {
-            moves.addElement("结果：" + game.getResult());
+            moves.set(0, "开局　【" + game.getResult() + "】");
         }
         list.setSelectedIndex(0);
     }
